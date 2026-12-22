@@ -43,7 +43,7 @@ These units are not interchangeable:
 ## End-to-End Data Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph LOCAL["Local preparation (private machine)"]
         A["BSON archive<br/>33.53 GB"] --> B["Profile + geolocate<br/>glamira_profile.py"]
         G["Offline IP2Location DB"] --> B
