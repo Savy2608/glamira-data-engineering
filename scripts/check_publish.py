@@ -14,7 +14,7 @@ ALLOWED = re.compile(
     r"config/pipeline\.env\.example|src/(?:local_prep|spark)/glamira_[a-z_]+\.py|"
     r"scripts/(?:gcp/(?:0[1-5]_[a-z_]+|_common)\.sh|check_publish\.py)|"
     r"tests/[a-z_]+\.py|sql/0[12]_[a-z_]+\.sql|"
-    r"docs/(?:technical_report\.docx|review_notes\.md|evidence/(?:cloud_manifest\.json|"
+    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|evidence/(?:cloud_manifest\.json|"
     r"event_counts\.csv|money_manifest\.json|profile_summary\.json)))"
 )
 # Heuristic high-confidence checks; intentionally avoid printing matched values.
