@@ -292,10 +292,10 @@ config/            configuration templates (placeholders only)
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
-make check    # Ruff, Bash syntax and 106 tests
+make check    # Ruff, Bash syntax and 113 tests
 ```
 
-The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, crawler retry, checkpoint and access rules, the product dimension, the reporting views (run in DuckDB), a small end-to-end Spark run, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
+The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, crawler retry, checkpoint and access rules, the product dimension, the reporting views (run in DuckDB), a small end-to-end Spark run, the publish check, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
 
 **The full pipeline** requires the private source data and your own Google Cloud project; see the [runbook](docs/runbook.md). Billable steps stop unless `CONFIRM_COST=yes` is set. The published metrics cannot be reproduced without the source data.
 

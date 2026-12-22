@@ -1,6 +1,7 @@
 """Conservative pre-push check for the curated portfolio, not a full secret scanner."""
 import io
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -34,6 +35,21 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=Path(__file__).resolve().parents[1])
 
 
+def check_png(data, name):
+    """Walk the PNG chunks. Allow no EXIF, no trailing data, and no text except capture timestamps."""
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError(f"Unexpected image content: {name}")
+    pos, kind = 8, b""
+    while pos + 12 <= len(data) and kind != b"IEND":
+        size, kind = struct.unpack_from(">I4s", data, pos)
+        body = data[pos + 8:pos + 8 + size]
+        if kind in (b"eXIf", b"iTXt", b"zTXt") or (kind == b"tEXt" and not body.startswith(b"date:")):
+            raise ValueError(f"Unexpected image metadata: {name}")
+        pos += 12 + size
+    if kind != b"IEND" or pos != len(data):
+        raise ValueError(f"Truncated image or trailing data: {name}")
+
+
 def inspect(data, name):
     # Only the explicitly allowed report is a ZIP-based Office document.
     if name.endswith(".docx"):
@@ -43,6 +59,9 @@ def inspect(data, name):
         # Reviewed image: verify the file type and reject embedded camera/location metadata.
         if not data.startswith(b"\xff\xd8\xff") or b"Exif\x00" in data:
             raise ValueError(f"Unexpected image content or metadata: {name}")
+        pieces = [data]
+    elif name.endswith(".png"):
+        check_png(data, name)
         pieces = [data]
     else:
         pieces = [data]
