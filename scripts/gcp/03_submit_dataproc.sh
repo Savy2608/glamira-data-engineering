@@ -4,11 +4,10 @@
 source "$(dirname "$0")/_common.sh"
 require_cost_confirmation
 : "${SA:?}" "${RUN_ID:?}"
-if [[ "$RUN_ID" == "v1" ]]; then
-  echo "v1 already completed. Choose a new RUN_ID." >&2; exit 1
-fi
-gcloud storage cp "$ROOT/src/spark/glamira_spark_etl.py" "$BUCKET/scripts/glamira_spark_etl.py"
-gcloud dataproc batches submit pyspark "$BUCKET/scripts/glamira_spark_etl.py" \
+require_new_run
+script_uri="$BUCKET/scripts/$RUN_ID/glamira_spark_etl.py"
+gcloud storage cp --if-generation-match=0 "$ROOT/src/spark/glamira_spark_etl.py" "$script_uri"
+gcloud dataproc batches submit pyspark "$script_uri" \
   --project="$PROJECT" --region="$REGION" --batch="glamira-etl-$RUN_ID" \
   --service-account="$SA" --subnet="${SUBNET:-default}" \
   -- --base "$BUCKET" --run-id "$RUN_ID"

@@ -66,3 +66,19 @@ Thumbs.db
 
 # ---------- Office lock files ----------
 ~$*
+
+# Additional local artifacts
+*.bson.gz
+*.gz
+*.sqlite3
+*.duckdb
+*.log
+*.csv
+!docs/evidence/event_counts.csv
+*.jsonl
+*.ndjson
+*.pkl
+*.pickle
+*.jks
+.netrc
+.npmrc

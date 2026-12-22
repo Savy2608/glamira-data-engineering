@@ -1,5 +1,5 @@
-# Tests and linting only. Never needed on Dataproc.
+# Test and lint dependencies used in the independent review.
 -r requirements-local.txt
-pyspark>=3.5,<3.6   # matches the Spark 3.5 runtime the job targets
-pytest
-ruff
+pyspark==3.5.10
+pytest==9.2.0
+ruff==0.17.8

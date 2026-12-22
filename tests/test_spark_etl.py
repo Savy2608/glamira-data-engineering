@@ -6,10 +6,9 @@ from decimal import Decimal
 
 import pytest
 
-pyspark = pytest.importorskip("pyspark")
-from pyspark.sql import SparkSession  # noqa: E402
+from pyspark.sql import SparkSession
 
-import glamira_spark_etl as etl  # noqa: E402
+import glamira_spark_etl as etl
 
 
 @pytest.fixture(scope="module")
@@ -99,3 +98,19 @@ def test_build_fails_fast_on_row_count_mismatch(spark, tmp_path):
     expected["events"] = 999
     with pytest.raises(RuntimeError, match="row count mismatch"):
         etl.build(spark, base, "t2", expected=expected, partitions=2)
+
+
+@pytest.mark.parametrize("rows, error", [
+    ([("key",), ("key",)], "duplicate join key"),
+    ([(None,)], "null join key"),
+])
+def test_assert_unique_rejects_unsafe_keys(spark, rows, error):
+    df = spark.createDataFrame(rows, "join_key string")
+    with pytest.raises(RuntimeError, match=error):
+        etl.assert_unique(df, ["join_key"], "fixture")
+
+
+def test_assert_empty_rejects_orphan_rows(spark):
+    df = spark.createDataFrame([("orphan",)], "join_key string")
+    with pytest.raises(RuntimeError, match="unexpected rows"):
+        etl.assert_empty(df, "orphan fixture")

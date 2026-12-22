@@ -1,0 +1,31 @@
+# Independent portfolio review
+
+## Scope and test results
+
+- Inspected the supplied repository, Git history, code, SQL, deployment scripts, aggregate evidence, and the Office report's XML and relationships.
+- The supplied 30 tests passed independently. After adding 16 tests, `make check` passed: **46 tests**, Ruff, and Bash syntax checks. Tested locally with Python 3.12, PySpark 3.5.10 and Java 21. CI is configured for Java 17; the hosted workflow has not been run.
+- The Spark end-to-end test uses a tiny hand-authored Bronze fixture. Additional checks cover invalid join keys, unexpected/orphan rows, file count mismatches, explicit cost confirmation, protecting v1, quality report validation, new dataset enforcement, load failure, nine SQL dry-run invocations, and publication confirmation. The cloud CLI tests use stubs, not live services.
+- The v1 PySpark ETL source remains byte-for-byte unchanged from the earlier portfolio package. The earlier two local preparation changes replace Python asserts with explicit errors.
+- The historical v1 run figures come from the supplied evidence and screenshots. This review did not access GCP, rerun the 41.4M-event pipeline, check a live Looker Studio dashboard, execute a real BigQuery dry run, create a GitHub repository, or run GitHub Actions.
+
+## Changes made
+
+- Use Bash 3.2-compatible Bronze file checks.
+- Require fresh run IDs and run-specific BigQuery datasets, validate completion report counts, and refuse an existing target dataset or a partial automatic retry. Load commands stop at the first failure.
+- Use create-only object writes for Bronze and versioned Spark scripts. A failed upload or partial load needs human inspection; it is not transactional.
+- Split the supplied read-only SQL templates after removing comment lines, check the expected statement count, and use an isolated temporary directory.
+- Add an explicit private-publish confirmation and curated-file/history preflight; verify the authenticated GitHub account and repository visibility before pushing. This checker is conservative and does not replace manual inspection or dedicated secret scanning.
+- Pin the dependency versions tested independently and document the limitations of the metrics.
+
+## Interpretation and release decisions
+
+- Count reconciliation establishes that all 41,432,473 event rows were retained in Silver and represented in the daily Gold aggregate. It does not prove all fields or all business definitions are valid.
+- The shopping funnel reports ratios of aggregated event counts (not session-based conversion). The 48-event gap between checkout-success events and distinct order keys is not proven duplication.
+- Revenue is not verified. Of 35,065 checkout item lines, 9,315 have ambiguous currency and 1,130 have missing/rejected currency. No FX conversion or price-times-quantity assumption.
+- IP-derived country is not shipping country. Full geolocation match was 40,945,783 of 41,432,473 events (98.83%); this is event-weighted, not a unique-IP match rate.
+- The source event ID is retained. HMAC pseudonymization of other IDs is not anonymization. Keep the source data, row-level keys, real configuration, and dashboards private.
+- Automated secret checks found no high-confidence matches in the supplied repository. No guarantee is made about unknown secrets, dataset licensing, or permission to share derived material.
+- Verify that the actual source archive is the intended snapshot: the old default filename refers to 2019 even though the observed event range is April to June 2020.
+- Obtain permission from the course and data provider before switching any repository to public. No license has been applied without owner authorization. Add only approved, redacted dashboard screenshots after manual review and adjust the publishing allowlist if needed.
+
+The original technical report remains an historical v1 artifact. These notes and the updated README describe the independent review and later deployment helper revisions.

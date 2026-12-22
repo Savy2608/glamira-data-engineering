@@ -22,3 +22,10 @@ require_cost_confirmation() {
     exit 2
   fi
 }
+
+# Snapshot reproduction only; preserve the completed v1 deployment.
+require_new_run() {
+  if ! [[ "${RUN_ID:-}" =~ ^v[0-9]+$ ]] || [[ "$RUN_ID" == v1 ]]; then
+    echo "Choose a new numeric version (v2, v3, ...); v1 is already complete." >&2; exit 1
+  fi
+}

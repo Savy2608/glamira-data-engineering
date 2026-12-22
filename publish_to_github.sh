@@ -1,16 +1,31 @@
 #!/usr/bin/env bash
-# One-time helper: create the PRIVATE GitHub repo and push. Requires GitHub CLI (`gh auth login` first).
+# One-time helper. Does not run unless explicitly requested by the local user.
 set -euo pipefail
 OWNER="${OWNER:-Savy2608}"
 REPO="${REPO:-glamira-data-engineering}"
 cd "$(dirname "$0")"
+if [[ "${CONFIRM_PUBLISH:-}" != yes ]]; then
+  echo "Review the repository first. Set CONFIRM_PUBLISH=yes to create a PRIVATE repo and push main." >&2
+  exit 2
+fi
+if [[ "$(git branch --show-current)" != main || -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+  echo "Require a clean main branch; review and commit changes before publishing." >&2; exit 1
+fi
+if [[ -n "$(git remote)" ]]; then
+  echo "A remote already exists. Inspect it manually; this helper is only for a new repo." >&2; exit 1
+fi
+# Audit history before making any GitHub request.
+python3 scripts/check_publish.py
 gh auth status >/dev/null
-# Last-chance safety check: refuse to push anything that looks like data or secrets.
-if git ls-files | grep -Ei '\.(bson|parquet|bin|key|pem|sqlite|tar\.gz)$|pipeline\.env$|credentials.*\.json$'; then
-  echo "Refusing to push: tracked files above look sensitive." >&2; exit 1
+if [[ "$(gh api user --jq .login | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')" ]]; then
+  echo "Logged-in GitHub account does not match OWNER." >&2; exit 1
 fi
 gh repo create "$OWNER/$REPO" --private \
-  --description "End-to-end GCP batch pipeline: 41.4M e-commerce events, BSON -> GCS Bronze/Silver/Gold -> Dataproc PySpark -> BigQuery -> Looker Studio" \
-  --source . --remote origin --push
+  --description "GCP batch pipeline for 41.4M e-commerce events: BSON, GCS, PySpark, BigQuery and Looker Studio" \
+  --source . --remote origin
+if [[ "$(gh repo view "$OWNER/$REPO" --json visibility --jq .visibility)" != PRIVATE ]]; then
+  echo "Repository visibility is not PRIVATE. Refusing to push." >&2; exit 1
+fi
+git push -u origin main
 gh repo edit "$OWNER/$REPO" --add-topic data-engineering,gcp,pyspark,bigquery,dataproc,etl,medallion-architecture,looker-studio
 echo "Done: https://github.com/$OWNER/$REPO (private)"

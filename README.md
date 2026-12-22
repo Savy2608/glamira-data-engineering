@@ -1,6 +1,6 @@
 # GLAMIRA E-commerce Data Engineering Pipeline
 
-**End-to-end batch pipeline on Google Cloud that turns a 33.53 GB MongoDB BSON dump of 41.4 million e-commerce events into a validated Bronze → Silver → Gold warehouse in BigQuery, served through a Looker Studio dashboard.**
+**End-to-end batch pipeline on Google Cloud that turns a 33.53 GB MongoDB BSON dump of 41.4 million e-commerce events into a validated Bronze → Silver → Gold warehouse in BigQuery, with SQL views designed for Looker Studio reporting.**
 
 `Python` · `PyArrow` · `PySpark 3.5` · `Dataproc Serverless` · `Cloud Storage` · `BigQuery` · `Looker Studio` · `IP2Location` · `HMAC-SHA256`
 
@@ -13,7 +13,7 @@
 | | |
 |---|---:|
 | Raw source (BSON member) | **33,530,129,089 bytes (33.53 GB)** |
-| Events processed, Bronze → Silver, zero row loss | **41,432,473** |
+| Event rows reconciled, Bronze → Silver | **41,432,473** |
 | Event types | **27** |
 | Unique valid IP keys geolocated offline | **3,239,627** |
 | Events with full geolocation match | **40,945,783 (~98.83%)** |
@@ -23,7 +23,7 @@
 | Distinct products in sales | **5,830** |
 | Gold tables / dashboard views | **7 / 6** |
 
-Every count above is reconciled by the pipeline itself (see [Data quality](#data-quality)). An order key is an *observed* pseudonymized identifier, not a verified financial transaction; the funnel compares *event* counts, not unique customers.
+Figures above come from the v1 profiling, ETL quality checks and BigQuery query results (see [Data quality](#data-quality)). An order key is an *observed* pseudonymized identifier, not a verified financial transaction; the funnel compares *event* counts, not unique customers.
 
 ---
 
@@ -53,9 +53,9 @@ flowchart LR
 
 **Design decisions**
 
-- **Privacy before upload.** Raw identifiers (user, device, IP, order) are replaced locally with domain-separated HMAC-SHA256 keys. Raw user agents, URLs, free text, e-mail, UTM strings and option labels are dropped. The 32-byte HMAC key never leaves the local machine. The data is *pseudonymized, not anonymous*, so the bucket, dataset and dashboard stay private.
+- **Privacy before upload.** Raw identifiers (user, device, IP, order) are replaced locally with domain-separated HMAC-SHA256 keys. Raw user agents, URLs, free text, e-mail, UTM strings and option labels are dropped. The 32-byte HMAC key stays local. Source event IDs are retained for joins; the money patch uses bounded text filters, not a guarantee that all sensitive values are excluded. The data is *pseudonymized, not anonymous*, so the bucket, dataset and dashboard stay private.
 - **Stream, don't load.** The 33.53 GB BSON member is read as length-prefixed documents straight out of the `tar.gz` with bounded memory. Distinct IPs are tracked in on-disk SQLite.
-- **Idempotent, versioned runs.** Every Spark run writes under `silver/<run_id>/` and `gold/<run_id>/` with `errorifexists`. The job refuses to start if either prefix exists, and writes `quality_report` last, so its presence means the run completed.
+- **Versioned, non-overwriting runs.** Every Spark run writes under `silver/<run_id>/` and `gold/<run_id>/` with `errorifexists`. The job refuses to start if either prefix exists, and writes `quality_report` last, as a completion marker; a partial run is not resumed or overwritten.
 - **Fail fast on data contracts.** Row counts, join-key uniqueness, orphan keys and aggregate reconciliation are hard gates. A mismatch aborts the job instead of publishing partial data.
 - **No invented semantics.** Prices stay *listed* prices. Ambiguous currency symbols (`$`, `kr`, `£`, `¥`, …) are labeled, not guessed. No FX conversion, and no revenue is reported.
 
@@ -81,6 +81,7 @@ glamira-data-engineering/
 ├── config/pipeline.env.example     # placeholders only; real config is git-ignored
 ├── tests/                          # pytest: parsing helpers + local Spark end-to-end test
 ├── docs/
+│   ├── review_notes.md             # independent offline review
 │   ├── evidence/                   # aggregate manifests from the real run (no raw records)
 │   └── technical_report.docx
 ├── .github/workflows/ci.yml        # lint + tests on every push (no cloud access)
@@ -117,7 +118,7 @@ glamira-data-engineering/
 
 ### 4. Serving
 
-The seven Gold Parquet tables are loaded as native BigQuery tables in `glamira_gold`. Six views (`vw_kpi`, `vw_daily_trend`, `vw_customer_behavior`, `vw_shopping_funnel`, `vw_top_products`, `vw_top_countries`) feed the Looker Studio dashboard.
+The seven Gold Parquet tables were loaded as native BigQuery tables in `glamira_gold` in v1. Six views (`vw_kpi`, `vw_daily_trend`, `vw_customer_behavior`, `vw_shopping_funnel`, `vw_top_products`, `vw_top_countries`) provide the reporting interface for Looker Studio.
 
 ---
 
@@ -168,7 +169,7 @@ This is a logical fact constellation: keys are natural join keys, not enforced f
 
 ## Data quality
 
-The Spark job enforces these gates; any failure stops the run before `quality_report` is written.
+The Spark job enforces the following gates; any failure stops the run before `quality_report` is written. Missing order keys and invalid quantities are reported as quality diagnostics rather than hard gates.
 
 | Check | v1 result |
 |---|---|
@@ -194,7 +195,7 @@ Aggregate manifests from the real run are in [`docs/evidence/`](docs/evidence/).
 
 ## Business insights
 
-**Browsing dominates.** Listing pages (11,259,694), product detail views (10,944,427) and option selection (8,844,342) make up **~74.94%** of all events, pointing to product discovery and the configurator as the highest-leverage UX areas.
+**Browsing dominates.** Listing pages (11,259,694), product detail views (10,944,427) and option selection (8,844,342) make up **~74.94%** of all events, making product discovery and the configurator reasonable areas for further UX investigation; the counts do not establish causality.
 
 **Aggregate event funnel**
 
@@ -229,11 +230,11 @@ Country comes from IP geolocation, not the shipping address. Daily order-key act
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-make install-dev   # pyspark 3.5 needs Java 17
+make install-dev   # use Python 3.12 and a compatible JDK (CI configured for Java 17)
 make check         # ruff + bash syntax + pytest (unit tests and a local Spark end-to-end run)
 ```
 
-The tests use a few hand-written rows to exercise parsing, join safety, reconciliation gates and the no-overwrite guard. They are not samples of the GLAMIRA data.
+The tests use a few hand-written rows to exercise parsing, join safety, reconciliation gates and the no-overwrite guard. Mock CLI tests check deployment safeguards without contacting Google Cloud or GitHub. They are not samples of the GLAMIRA data.
 
 ### Local preparation
 
@@ -242,7 +243,7 @@ pip install -r requirements-local.txt
 SOURCE=/private/path/glamira_dump.tar.gz        # or an extracted summary.bson
 GEO_DB=/private/path/IP-COUNTRY-REGION-CITY.BIN
 LOCAL=/private/path/glamira-work && mkdir -p "$LOCAL"
-cd src/local_prep
+(cd src/local_prep
 
 python glamira_profile.py     --source "$SOURCE" --bin "$GEO_DB" --limit 10000 --output "$LOCAL/sample"   # dry sample
 python glamira_profile.py     --source "$SOURCE" --bin "$GEO_DB" --output "$LOCAL/glamira_full"
@@ -254,25 +255,27 @@ python glamira_cloud_ready.py --source "$LOCAL/glamira_parquet_full" --output "$
                               --key "$LOCAL/.glamira_hmac.key"
 python glamira_money_patch.py --source "$LOCAL/glamira_parquet_full" --cloud "$LOCAL/glamira_cloud_ready" \
                               --output "$LOCAL/glamira_money_patch"
+)
 ```
 
-Each script refuses to write into a non-empty output folder and leaves `RUN_INCOMPLETE.txt` behind if interrupted. Review the audit and manifests before anything is uploaded.
+The bulk preparation scripts protect output directories; check completion manifests and incomplete-run markers before uploading. Review the nested audit and all output schemas, and obtain permission to process and share the source data.
 
 ### Cloud deployment
 
-Prerequisites: a private bucket, BigQuery dataset and Dataproc batch in the same region; a dedicated service account with least-privilege access; Private Google Access on the subnet.
+Prerequisites: a private bucket and target BigQuery/Dataproc region that match; a dedicated service account with least-privilege access; Private Google Access on the subnet.
 
 ```bash
 cp config/pipeline.env.example config/pipeline.env   # fill in your own resources (git-ignored)
 
-CONFIRM_COST=yes scripts/gcp/01_upload_bronze.sh      # upload reviewed Parquet, then verify file counts
+# Initial upload to a NEW bucket only; skip if Bronze is already validated.
+CONFIRM_COST=yes scripts/gcp/01_upload_bronze.sh
 scripts/gcp/02_check_bronze.sh                        # read-only: expect 83 / 7 / 83 / 1 / 1 files
 CONFIRM_COST=yes scripts/gcp/03_submit_dataproc.sh    # new RUN_ID only; never overwrites a run
-CONFIRM_COST=yes scripts/gcp/04_load_bigquery.sh      # loads Gold only if quality_report exists; skips existing tables
+CONFIRM_COST=yes scripts/gcp/04_load_bigquery.sh      # validate completion report, create fresh run-specific dataset
 scripts/gcp/05_dry_run_sql.sh                         # BigQuery dry run of the analytics SQL (no data scanned)
 ```
 
-Then create the views from `sql/02_dashboard_views.sql` (replace `YOUR_PROJECT`) and connect Looker Studio to them. A successful Spark run prints `GLAMIRA_ETL_COMPLETE {…quality report…}`.
+For a new run use a matching run-specific dataset (e.g. `glamira_gold_v2`). An incomplete load is not resumed automatically; investigate before retrying with a new version. After reconciling all seven native tables, replace both `YOUR_PROJECT` and `glamira_gold` in the view template with the intended project and dataset. Create the views and connect Looker Studio. For the existing v1 project, no rerun or new upload is needed. A successful Spark run prints `GLAMIRA_ETL_COMPLETE {…quality report…}`.
 
 ---
 
@@ -288,7 +291,11 @@ Then create the views from `sql/02_dashboard_views.sql` (replace `YOUR_PROJECT`)
 
 ## Security and data handling
 
-No credentials, project IDs, bucket names, dashboard URLs or raw records are stored in this repository. Real configuration lives in git-ignored `config/pipeline.env`. All cloud resources for v1 are private with public access prevention and uniform bucket-level access. The source data belongs to its provider and is used for educational purposes only.
+The curated repository contains no known credentials, actual project IDs, bucket names, dashboard sharing URLs or raw records. Automated checks do not guarantee absence of sensitive information. Real configuration lives in git-ignored `config/pipeline.env`. All cloud resources for v1 are private with public access prevention and uniform bucket-level access. The source data belongs to its provider and is used for educational purposes only. Confirm course and data-provider permissions before public release. Keep data, credentials, real configuration and sensitive dashboard screenshots out of Git.
+
+## Publishing
+
+Review the tracked files, history, data-provider permissions and the [review notes](docs/review_notes.md). If authorized, authenticate locally with GitHub CLI and run `CONFIRM_PUBLISH=yes bash publish_to_github.sh` to create a new **private** repository. The helper refuses to push to an existing remote or a non-private repository. Review any screenshots separately before adding them.
 
 ## Acknowledgements
 
