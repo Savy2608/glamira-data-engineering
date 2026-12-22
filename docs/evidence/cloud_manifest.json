@@ -1,0 +1,31 @@
+{
+  "complete": true,
+  "events": 41432473,
+  "cart_items": 822438,
+  "unique_valid_ips": 3239627,
+  "cart_item_rows_by_event": {
+    "checkout": 125116,
+    "checkout_success": 35065,
+    "view_shopping_cart": 662257
+  },
+  "issue_and_omission_counts": {
+    "currency_rejected": 172068,
+    "price_rejected": 21349,
+    "listing_filter_payload_omitted": 12092054,
+    "cart_events_with_payload": 457696,
+    "cart_currency_rejected": 31918,
+    "cart_option_not_list": 148509,
+    "cart_price_rejected": 175,
+    "top_option_value_id_rejected": 97
+  },
+  "parquet_files": {
+    "events": 83,
+    "ip_geo": 7,
+    "cart_items": 83
+  },
+  "parquet_bytes": 2373928545,
+  "seconds": 132.74,
+  "privacy_note": "Pseudonymized, not anonymous. Never upload source data or the HMAC secret; private project and dataset authorization required.",
+  "omitted": "Raw user-agent, URLs/hosts, local time, raw user/device/IP/order identifiers, free-text search/email, UTM strings, option labels and listing-filter values.",
+  "device_type": "Coarse UA heuristic, not definitive."
+}

@@ -1,0 +1,32 @@
+{
+  "member": "dump/countly/summary.bson",
+  "event_field": "collection",
+  "ip_field": "ip",
+  "requested_limit": null,
+  "limit_reached": false,
+  "documents_scanned": 41432473,
+  "event_groups": 27,
+  "fields_reported": 32,
+  "metadata_index_fields": [
+    "_id",
+    "device_id",
+    "time_stamp"
+  ],
+  "indexed_fields_observed": [
+    "_id",
+    "device_id",
+    "time_stamp"
+  ],
+  "unique_valid_ips": 3239627,
+  "geo_status_event_counts": {
+    "matched": 40945783,
+    "non_public_ip": 6103,
+    "not_found": 455806,
+    "partial_match": 20969,
+    "ipv6_not_supported": 3806
+  },
+  "seconds": 585.53,
+  "null_definition": "(missing_count + explicit_null_count) / total_documents * 100",
+  "scope": "top-level BSON fields; blank strings counted separately",
+  "complete": true
+}

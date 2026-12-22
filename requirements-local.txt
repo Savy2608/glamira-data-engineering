@@ -1,0 +1,5 @@
+# Local preparation (src/local_prep). Python 3.10+.
+# Pin to the exact versions from your own environment with: pip freeze | grep -iE "pymongo|ip2location|pyarrow"
+pymongo        # provides the `bson` module for streaming BSON decoding
+IP2Location    # offline IP geolocation (requires a licensed .BIN database, not included)
+pyarrow        # Parquet read/write
