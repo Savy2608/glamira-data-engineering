@@ -2,6 +2,19 @@
 
 The reviews below were carried out with AI assistants (ChatGPT and Claude) at the author's request. They are not a third-party human audit.
 
+## Course completion work (2026-12-22)
+
+- Compared the project with the course brief and recorded every gap in the [requirement check](project5_requirements.md).
+- Added product extraction, a crawler, `dim_product` v2, a data dictionary, and MongoDB VM scripts. The v1 ETL and outputs are unchanged.
+- Extraction totals for all seven event types equal the v1 event counts. The v2 key count (19,557) equals the v1 BigQuery table.
+- Ran the v2 SQL in DuckDB against the local dimension and the 35,065 v1 checkout lines. It was then run in BigQuery with the same results, and the v1 tables kept their row counts and modification times.
+- Recomputed all nine reporting views from their base tables in BigQuery; all matched. `sql/02_dashboard_views.sql` had contained templates with extra columns and now holds the live definitions.
+- Found that the top-ranked product is a shipping-label fee and corrected that insight. After review feedback, zero-price items are labeled separately instead of being called non-merchandise, products without any parsed price are `unknown_price`, and four views were added. No existing table or view changed.
+- Replaced the v1 screenshot with three screenshots of the current dashboard. They show aggregates only, no account or project names, and no metadata except capture timestamps. Their printed figures match BigQuery.
+- 113 tests pass: the 46 earlier tests and 67 new ones. They use synthetic data and no network.
+- Ran the VM and MongoDB scripts on a real VM. One fix was needed: granting bucket access now waits until the new service account is visible. All seven comparisons with v1 passed.
+- Six distinct product pages were requested during crawler development, some more than once, plus robots.txt files, one sitemap request and one request to the class URL pattern. Collection stopped at the first bot challenge.
+
 ## Final pre-publication review (2026-12-22)
 
 - Reran the 46 tests locally with Python 3.12, PySpark 3.5.10 and Java 19: all passed. Ruff, ShellCheck, actionlint and Bash 3.2 syntax checks were clean.

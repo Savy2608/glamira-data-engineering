@@ -1,0 +1,61 @@
+{
+  "complete": true,
+  "dim_product_rows": 19557,
+  "products_in_course_events": 19417,
+  "products_only_in_other_events": 140,
+  "distinct_products_in_sales": 5830,
+  "sales_lines_before_join": 35065,
+  "sales_lines_after_join": 35065,
+  "sales_lines_by_enrichment": {
+    "historical_url": 29045,
+    "id_only": 6020
+  },
+  "products_by_enrichment": {
+    "historical_url": 19031,
+    "id_only": 526
+  },
+  "products_by_slug_source": {
+    "english_store": 18631,
+    "other_store": 400,
+    "None": 526
+  },
+  "products_by_crawl_status": {
+    "not_collected": 19557
+  },
+  "products_by_url_category_2020": {
+    "ring": 9819,
+    "None": 5438,
+    "pendant": 2030,
+    "earring": 1144,
+    "bracelet": 632,
+    "cufflink": 215,
+    "anklet": 104,
+    "necklace": 73,
+    "brooch": 69,
+    "chain": 33
+  },
+  "null_counts": {
+    "product_id": 0,
+    "in_sales": 0,
+    "source_events": 0,
+    "url_slug_2020": 526,
+    "url_slug_share": 526,
+    "url_slug_source": 526,
+    "url_category_2020": 5438,
+    "crawl_status": 0,
+    "current_name": 19557,
+    "current_model": 19557,
+    "current_sku": 19557,
+    "current_brand": 19557,
+    "current_category": 19557,
+    "current_collection": 19557,
+    "current_material": 19557,
+    "current_price": 19557,
+    "current_price_from": 19557,
+    "current_currency": 19557,
+    "current_availability": 19557,
+    "current_source_url": 19557,
+    "current_collected_at_utc": 19557,
+    "enrichment_level": 0
+  }
+}

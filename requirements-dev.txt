@@ -3,3 +3,5 @@
 pyspark==3.5.10
 pytest==9.2.0
 ruff==0.17.8
+duckdb==2.0.1
+sqlglot==30.41.0

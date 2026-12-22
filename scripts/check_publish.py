@@ -1,6 +1,7 @@
 """Conservative pre-push check for the curated portfolio, not a full secret scanner."""
 import io
 import re
+import struct
 import subprocess
 import sys
 import zipfile
@@ -11,11 +12,12 @@ from pathlib import Path
 ALLOWED = re.compile(
     r"(?:README\.md|\.gitignore|\.gitattributes|\.github/workflows/ci\.yml|"
     r"Makefile|pyproject\.toml|requirements-(?:dev|local)\.txt|publish_to_github\.sh|"
-    r"config/pipeline\.env\.example|src/(?:local_prep|spark)/glamira_[a-z_]+\.py|"
-    r"scripts/(?:gcp/(?:0[1-5]_[a-z_]+|_common)\.sh|check_publish\.py)|"
-    r"tests/[a-z_]+\.py|sql/0[12]_[a-z_]+\.sql|"
-    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|images/dashboard\.jpg|evidence/(?:cloud_manifest\.json|"
-    r"event_counts\.csv|money_manifest\.json|profile_summary\.json)))"
+    r"config/(?:pipeline|vm)\.env\.example|src/(?:local_prep|spark)/glamira_[a-z_]+\.py|src/product_catalog/[a-z_]+\.py|"
+    r"src/mongodb/(?:process_ip_locations\.py|explore\.js|quality_checks\.js)|scripts/vm/(?:0[1-5]_[a-z_]+|_common)\.sh|"
+    r"scripts/(?:gcp/(?:0[1-6]_[a-z_0-9]+|_common)\.sh|check_publish\.py)|"
+    r"tests/[a-z_]+\.py|sql/0[1-3]_[a-z_]+\.sql|"
+    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|data_dictionary\.md|project5_requirements\.md|dashboard_v2\.md|images/(?:dashboard\.jpg|01_executive_overview\.png|02_product_analytics\.png|03_geographic_analytics\.png)|evidence/(?:bigquery_verification\.json|cloud_manifest\.json|"
+    r"event_counts\.csv|money_manifest\.json|profile_summary\.json|product_extract_summary\.json|dim_product_summary\.json|mongodb_summary\.json|mongodb_explore\.txt)))"
 )
 # Heuristic high-confidence checks; intentionally avoid printing matched values.
 PATTERNS = {
@@ -33,6 +35,21 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=Path(__file__).resolve().parents[1])
 
 
+def check_png(data, name):
+    """Walk the PNG chunks. Allow no EXIF, no trailing data, and no text except capture timestamps."""
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError(f"Unexpected image content: {name}")
+    pos, kind = 8, b""
+    while pos + 12 <= len(data) and kind != b"IEND":
+        size, kind = struct.unpack_from(">I4s", data, pos)
+        body = data[pos + 8:pos + 8 + size]
+        if kind in (b"eXIf", b"iTXt", b"zTXt") or (kind == b"tEXt" and not body.startswith(b"date:")):
+            raise ValueError(f"Unexpected image metadata: {name}")
+        pos += 12 + size
+    if kind != b"IEND" or pos != len(data):
+        raise ValueError(f"Truncated image or trailing data: {name}")
+
+
 def inspect(data, name):
     # Only the explicitly allowed report is a ZIP-based Office document.
     if name.endswith(".docx"):
@@ -42,6 +59,9 @@ def inspect(data, name):
         # Reviewed image: verify the file type and reject embedded camera/location metadata.
         if not data.startswith(b"\xff\xd8\xff") or b"Exif\x00" in data:
             raise ValueError(f"Unexpected image content or metadata: {name}")
+        pieces = [data]
+    elif name.endswith(".png"):
+        check_png(data, name)
         pieces = [data]
     else:
         pieces = [data]

@@ -2,7 +2,7 @@
 
 A batch pipeline on Google Cloud that turns a 33.53 GB MongoDB BSON export (41.4 million e-commerce events) into a reconciled Bronze → Silver → Gold warehouse in BigQuery, with a Looker Studio dashboard on top.
 
-**Author:** Vy Ngo · **Data period:** April 1 – June 4, 2020 (UTC) · **Status:** batch `v1` completed; educational project, not a production service
+**Author:** Vy Ngo · **Data period:** April 1 – June 4, 2020 (UTC) · **Status:** batch `v1` completed; product enrichment `v2` loaded to BigQuery; educational project, not a production service
 
 **Contents:** [Overview](#project-overview) · [Results](#key-results) · [Architecture](#end-to-end-data-architecture) · [Data model](#data-warehouse-and-dimensional-modeling) · [Data quality](#data-quality-and-validation) · [Dashboard](#analytics-dashboard) · [Setup](#setup-and-reproduction) · [Trade-offs](#engineering-decisions-and-trade-offs) · [Limitations](#known-limitations)
 
@@ -15,7 +15,7 @@ The source is a historical clickstream from GLAMIRA, an online jewelry retailer:
 Raw event documents cannot answer routine questions about shopping behavior: they are large, nested, inconsistently formatted and contain personal identifiers. The project set out to:
 
 1. Make event volume, shopping stages, products and markets queryable in SQL.
-2. Keep raw personal identifiers out of the cloud.
+2. Keep raw personal identifiers out of the analytics pipeline and the warehouse.
 3. Account for every source event, and make data problems visible instead of hiding them.
 
 ## Key Results
@@ -32,6 +32,9 @@ Raw event documents cannot answer routine questions about shopping behavior: the
 | Checkout item lines | 35,065 |
 | Distinct products in sales | 5,830 |
 | BigQuery Gold tables / SQL views | 7 / 6 |
+| Distinct product IDs found in seven product event types (v2) | 19,417 |
+| Products given a 2020 page name in `dim_product` v2 | 19,031 of 19,557 |
+| Order keys with more than shipping-label fees or vouchers | 25,152 of 26,031 |
 
 These units are not interchangeable:
 
@@ -65,7 +68,23 @@ flowchart TB
     end
     E --> F
     M --> F
+    subgraph MDB["MongoDB reconciliation (private VM, raw data)"]
+        RB["Private raw bucket"] --> MG["MongoDB 8.0<br/>41,432,473 documents"]
+        MG --> IPL["ip_locations collection + file<br/>process_ip_locations.py"]
+    end
+    A --> RB
+    subgraph V2["Product enrichment v2"]
+        X["Extract product IDs + page URLs<br/>extract_candidates.py"] --> K["dim_product v2<br/>build_dim_product.py"]
+        X -.->|"needs site permission"| W["Crawl product pages<br/>crawl_products.py"]
+        W -.-> K
+    end
+    A --> X
+    E -->|"v1 product keys"| K
+    K --> BQ2["BigQuery v2 dataset<br/>1 table, 7 views"]
+    BQ2 --> L
 ```
+
+Solid lines have run. Dashed lines are implemented and tested, but the full crawl has not run.
 
 ## Technology Stack
 
@@ -74,7 +93,7 @@ flowchart TB
 | Local ingestion and preparation | Python, PyMongo (`bson`), PyArrow, SQLite, IP2Location |
 | Storage and processing | Google Cloud Storage, Dataproc Serverless, PySpark 3.5 |
 | Warehouse and reporting | BigQuery, SQL, Looker Studio |
-| Testing and CI | pytest, Ruff, ShellCheck, GitHub Actions |
+| Testing and CI | pytest, DuckDB, Ruff, ShellCheck, GitHub Actions |
 
 ## Bronze, Silver and Gold Layers
 
@@ -93,6 +112,21 @@ flowchart TB
 5. **Publish.** The quality report is written last. The BigQuery load script checks it before creating a new dataset.
 
 Every run writes to its own prefix and refuses to start if that prefix already exists.
+
+### MongoDB cross-check
+
+The raw export was also imported into MongoDB on a private VM, as the course brief requires. This gave an independent check of v1: total documents, all 27 event-type counts, 3,239,627 unique valid IPs and every geolocation status count are identical ([evidence](docs/evidence/mongodb_summary.json)). The VM accepts SSH only through Identity-Aware Proxy, and MongoDB listens on localhost with authentication. The analytics pipeline does not depend on it.
+
+### Product enrichment (v2)
+
+The v1 product dimension holds IDs only. Version 2 adds attributes without changing v1:
+
+1. **Extract.** All 41.4M raw events are rescanned in parallel (about one minute on a laptop) to find every product ID and the product pages it was seen on. Query strings are dropped.
+2. **Derive.** The page name recorded in 2020 gives 19,031 products (97.3%) a readable name, and 14,119 a product category. English storefronts are preferred, then any other storefront. Ambiguous names are left empty.
+3. **Crawl.** A resumable crawler reads current product data, with robots.txt checks, rate limiting, exponential backoff and a SQLite checkpoint. It accepts a page only if the page states the same product ID.
+4. **Verify.** The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
+
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so website attributes stay empty until access is authorized. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. The loaded table is the earlier build, which read English storefronts only (18,632 names); the current build has not been loaded. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 
@@ -136,7 +170,7 @@ erDiagram
 | `daily_events` | One row per date, event type, store and country |
 | `dim_date`, `dim_store`, `dim_product`, `dim_country`, `dim_event_type` | One row per observed natural key; the source has no product or store master data |
 
-This is a logical fact constellation. Relationships are not enforced by BigQuery, and some fact keys can be null. The two facts have different grains, so aggregate each one before combining them.
+Column definitions are in the [data dictionary](docs/data_dictionary.md). This is a logical fact constellation. Relationships are not enforced by BigQuery, and some fact keys can be null. The two facts have different grains, so aggregate each one before combining them.
 
 ## Data Quality and Validation
 
@@ -161,6 +195,28 @@ Conditions that are measured and labeled rather than hidden:
 
 These gates show that no event rows were lost or duplicated in aggregate. They do not prove that every source field is correct.
 
+### Finding: the top-ranked "product" is a fee
+
+Checking the top sellers against their 2020 page names and listed prices showed that checkout lines mix different kinds of items. Each product is classified only from recorded evidence:
+
+| Item type | Evidence | Products | Item lines | Share |
+|---|---|---:|---:|---:|
+| `priced_item` | A listed price above 0 on at least one line | 5,731 | 28,162 | 80.31% |
+| `zero_price_item` | Every parsed price is 0 | 96 | 6,004 | 17.12% |
+| `shipping_label_fee` | Page name `shipping-label-fee` (product 103896) | 1 | 888 | 2.53% |
+| `voucher` | Voucher page names | 2 | 11 | 0.03% |
+| `unknown_price` | No price could be parsed on any line | 0 | 0 | 0% |
+
+- **Fees and vouchers are not merchandise.** Product 103896 ranks first in the v1 view with 872 order keys, and 869 order keys contain nothing else.
+- **Zero-price items are kept separate, not excluded.** They could be gifts, accessories or parts of a set; the data does not say which.
+- **Seven individual lines have no parsed price.** Their products have other priced or zero-price lines, so no product is `unknown_price` in this dataset.
+
+`vw_top_merchandise` ranks products without fees and vouchers, and labels the item type of each row. `vw_top_priced_items` ranks priced items only. `fact_sales` and the v1 views are unchanged.
+
+### Warehouse verification
+
+The nine v1 and v2 reporting views and the four item-type views were recomputed from their base tables in BigQuery and matched. The `fact_sales` key is unique, and no fact row has a non-null key missing from its dimension ([evidence](docs/evidence/bigquery_verification.json)).
+
 ### Where the numbers come from
 
 - **Committed manifests** in [`docs/evidence/`](docs/evidence/) back the event, event-type, IP, geolocation, cart and checkout-line counts. They contain aggregates only.
@@ -169,9 +225,27 @@ These gates show that no event rows were lost or duplicated in aggregate. They d
 
 ## Analytics Dashboard
 
-![Looker Studio dashboard showing event totals, daily order trend, event volume by type, the shopping funnel by event count, and the top 10 products and countries by distinct orders](docs/images/dashboard.jpg)
+The private Looker Studio dashboard has three pages. These static screenshots were taken on 2026-12-22, and their printed figures match the BigQuery views.
 
-Static screenshot of the private Looker Studio dashboard, built on the six BigQuery views. "Distinct Orders" on the dashboard means distinct order keys. Funnel percentages there are relative to product detail views.
+**Executive Overview**
+
+![Executive Overview: 41,432,473 events, 26,031 distinct orders, 5,830 products and 35,065 checkout item lines, with the daily order trend, event volume by type, shopping funnel by event count, and top 10 priced products and countries](docs/images/01_executive_overview.png)
+
+**Product Analytics**
+
+![Product Analytics: checkout lines by category led by rings with 17,263, the top 10 products with a positive list price led by glamira-ring-gratia with 651 orders, and product name coverage of 80.24% of lines](docs/images/02_product_analytics.png)
+
+**Geographic Analytics**
+
+![Geographic Analytics: a map and a bar chart of the top 10 countries by distinct orders, led by Germany with 4,901, the United Kingdom with 2,760 and France with 1,800](docs/images/03_geographic_analytics.png)
+
+How to read it:
+
+- **"Distinct Orders"** means distinct order keys, and funnel percentages are relative to product detail views.
+- **The product ranking** uses `vw_top_priced_items`: products with a listed price above 0 on at least one line. Fees, vouchers and zero-price items are excluded.
+- **`quotation`** (product 97507) may be a custom quote. Its catalog status is not verified, so it is kept and noted.
+- **`unknown`** category means the 2020 page name was missing or did not name exactly one product type.
+- **Name coverage** reflects the product table loaded in BigQuery, not the newer local build.
 
 ## Business Insights
 
@@ -190,7 +264,8 @@ These are ratios of **event counts, not user conversion rates**. Events are not 
 | The largest drop in event volume is between product view and add to cart | Repeated views per shopper could explain much of it; measure per session before drawing UX conclusions |
 | Checkout-success events are 29.45% of checkout events | Repeated `checkout` events or real abandonment could both cause this |
 | Germany has the most distinct order keys (4,901), followed by the United Kingdom (2,760) and France (1,800) | Compare with traffic by country before treating this as market strength. Country is inferred from IP, not shipping address |
-| Product 103896 leads with 872 distinct order keys, ahead of 90736 with 651 | Catalog and campaign data would be needed to explain why |
+| The top "product", 103896 with 872 order keys, is a shipping-label fee. The best-selling jewelry item is `glamira-ring-gratia` (90736) with 651 | Fees may be for returns or resizing. Use `vw_top_merchandise` to rank products without them |
+| 96 products have a listed price of 0 on every parsed line and account for 6,004 of 35,065 item lines (17%) | They may be gifts, accessories or parts of a set. Catalog data is needed before including or excluding them |
 | Daily order keys are generally higher from late April through early June than in early April | Seasonality, promotions or tracking changes are possible causes; the data does not identify one |
 
 The drop on June 4 is not a trend: the data ends at 10:21 UTC that day.
@@ -200,11 +275,14 @@ The drop on June 4 is not a trend: the data ends at 10:21 UTC that day.
 ```
 src/local_prep/    streaming profiling, Parquet staging, pseudonymization, price recovery
 src/spark/         Bronze → Silver → Gold PySpark job
-sql/               validation queries and the six reporting views
+src/product_catalog/ product extraction, crawler and dim_product v2
+src/mongodb/       IP geolocation, exploration and quality checks in MongoDB
+sql/               validation queries, six reporting views and v2 product checks
 scripts/gcp/       guarded upload, submit, load and dry-run scripts
+scripts/vm/        guarded raw upload and private MongoDB VM setup
 tests/             unit, local Spark and deployment-safeguard tests
-docs/              runbook, technical report, review notes, evidence and dashboard image
-config/            configuration template (placeholders only)
+docs/              data dictionary, requirement check, runbook, report, evidence and dashboard images
+config/            configuration templates (placeholders only)
 ```
 
 ## Setup and Reproduction
@@ -214,10 +292,10 @@ config/            configuration template (placeholders only)
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
-make check    # Ruff, Bash syntax and 46 tests
+make check    # Ruff, Bash syntax and 113 tests
 ```
 
-The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, a small end-to-end Spark run, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
+The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, crawler retry, checkpoint and access rules, the product dimension, the reporting views (run in DuckDB), a small end-to-end Spark run, the publish check, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
 
 **The full pipeline** requires the private source data and your own Google Cloud project; see the [runbook](docs/runbook.md). Billable steps stop unless `CONFIRM_COST=yes` is set. The published metrics cannot be reproduced without the source data.
 
@@ -225,7 +303,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 
 | Decision | Reason | Trade-off |
 |---|---|---|
-| Prepare and pseudonymize locally | Raw identifiers never reach the cloud | Bound to one machine; not incrementally scheduled |
+| Prepare and pseudonymize locally | Raw identifiers never enter the Spark pipeline or BigQuery | Bound to one machine; not incrementally scheduled |
 | Left joins with uniqueness checks | Keep events that lack enrichment without multiplying rows | Extra Spark actions per run |
 | Label ambiguous currency (`$`, `kr`, `£`) instead of guessing from country | Avoids false precision | 30% of checkout lines have no ISO currency code, including missing values |
 | Pin expected row counts to the v1 snapshot | Strong reconciliation for a fixed historical dataset | A recurring pipeline would need per-run manifests |
@@ -237,6 +315,9 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 - **The funnel is event-based.** It does not follow individual users or sessions.
 - **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
 - **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
+- **The v1 product ranking includes fees.** `vw_top_products` ranks all checkout lines. The dashboard uses the v2 view of priced items instead, but what the zero-price items are is still unknown.
+- **Product data is partial.** Version 2 has page names and categories from 2020 URLs, but no website attributes yet.
+- **Raw data is stored in one restricted place in the cloud.** The course's MongoDB step required uploading the raw archive, which contains IP and e-mail addresses, to a private bucket and VM. Both should be deleted when no longer needed.
 - **The final day is incomplete**, ending at 10:21 UTC.
 - **This is a one-time batch.** Expected counts are pinned to the v1 snapshot, and there is no scheduling or monitoring.
 
@@ -246,7 +327,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 2. Define deduplication rules at the order grain and resolve the 48-event gap.
 3. Confirm currency, price and quantity semantics before calculating revenue.
 4. Add orchestration, incremental loads with late-arrival handling, per-run manifests, monitoring and cost controls.
-5. Add product catalog and transaction sources.
+5. Complete product collection through an authorized source, and add transaction data.
 
 ## Data Handling
 
