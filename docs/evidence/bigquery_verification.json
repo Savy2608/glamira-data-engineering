@@ -33,27 +33,125 @@
     "vw_daily_trend",
     "vw_enrichment_coverage",
     "vw_kpi",
+    "vw_product_item_type",
     "vw_sales_by_category",
+    "vw_sales_by_item_type",
     "vw_shopping_funnel",
     "vw_top_countries",
+    "vw_top_merchandise",
+    "vw_top_priced_items",
     "vw_top_products",
     "vw_top_products_named"
   ],
-  "checkout_lines_by_item_type": {
-    "merchandise": 28162,
-    "zero_price_item": 6004,
-    "shipping_label_fee": 888,
-    "voucher": 11
-  },
-  "products_by_item_type": {
-    "merchandise": 5731,
-    "zero_price_item": 96,
-    "shipping_label_fee": 1,
-    "voucher": 2
-  },
   "order_keys": {
     "all": 26031,
-    "with_merchandise": 25150,
+    "excluding_fee_and_voucher_only": 25152,
+    "with_priced_item": 25150,
+    "with_zero_price_item": 5986,
     "shipping_label_fee_only": 869
-  }
+  },
+  "sales_by_item_type": {
+    "priced_item": {
+      "products": 5731,
+      "checkout_item_lines": 28162,
+      "pct_of_lines": 80.31
+    },
+    "zero_price_item": {
+      "products": 96,
+      "checkout_item_lines": 6004,
+      "pct_of_lines": 17.12
+    },
+    "shipping_label_fee": {
+      "products": 1,
+      "checkout_item_lines": 888,
+      "pct_of_lines": 2.53
+    },
+    "voucher": {
+      "products": 2,
+      "checkout_item_lines": 11,
+      "pct_of_lines": 0.03
+    },
+    "unknown_price": {
+      "products": 0,
+      "checkout_item_lines": 0,
+      "pct_of_lines": 0.0
+    }
+  },
+  "checkout_lines_by_price_evidence": {
+    "price_above_zero": 29036,
+    "price_zero": 6022,
+    "price_not_parsed": 7
+  },
+  "top_merchandise": [
+    {
+      "product_id": "90736",
+      "product_label": "glamira-ring-gratia",
+      "item_type": "priced_item",
+      "orders_with_product": 651,
+      "checkout_item_lines": 657
+    },
+    {
+      "product_id": "94244",
+      "product_label": "mens-ring-classic-4mm",
+      "item_type": "priced_item",
+      "orders_with_product": 353,
+      "checkout_item_lines": 373
+    },
+    {
+      "product_id": "109814",
+      "product_label": "ID 109814",
+      "item_type": "zero_price_item",
+      "orders_with_product": 333,
+      "checkout_item_lines": 333
+    },
+    {
+      "product_id": "108669",
+      "product_label": "ID 108669",
+      "item_type": "zero_price_item",
+      "orders_with_product": 320,
+      "checkout_item_lines": 320
+    },
+    {
+      "product_id": "104330",
+      "product_label": "ID 104330",
+      "item_type": "zero_price_item",
+      "orders_with_product": 312,
+      "checkout_item_lines": 312
+    },
+    {
+      "product_id": "110048",
+      "product_label": "ID 110048",
+      "item_type": "zero_price_item",
+      "orders_with_product": 312,
+      "checkout_item_lines": 312
+    },
+    {
+      "product_id": "109805",
+      "product_label": "ID 109805",
+      "item_type": "zero_price_item",
+      "orders_with_product": 306,
+      "checkout_item_lines": 306
+    },
+    {
+      "product_id": "109989",
+      "product_label": "ID 109989",
+      "item_type": "zero_price_item",
+      "orders_with_product": 305,
+      "checkout_item_lines": 305
+    },
+    {
+      "product_id": "109925",
+      "product_label": "ID 109925",
+      "item_type": "zero_price_item",
+      "orders_with_product": 294,
+      "checkout_item_lines": 294
+    },
+    {
+      "product_id": "109813",
+      "product_label": "ID 109813",
+      "item_type": "zero_price_item",
+      "orders_with_product": 293,
+      "checkout_item_lines": 293
+    }
+  ]
 }

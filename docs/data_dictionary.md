@@ -142,7 +142,17 @@ Primary key: `product_id`, non-null. 19,557 rows, the same keys as v1. Relations
 
 The table loaded in BigQuery is the earlier build: it has no `url_slug_source` and used English storefronts only.
 
-`fact_sales` lines are not all merchandise. Query 06 in `sql/03_product_enrichment.sql` labels each product as `merchandise`, `zero_price_item`, `shipping_label_fee` or `voucher`.
+**Item type** (`vw_product_item_type`, one row per sold product; `fact_sales` is unchanged). Rules apply in this order:
+
+| `item_type` | Rule |
+|---|---|
+| `shipping_label_fee` | Product 103896; 2020 page name `shipping-label-fee` |
+| `voucher` | Products 80464 and 80465; 2020 page names `gutschein-rp` and `gutschein-ornament` (German for voucher) |
+| `priced_item` | At least one line with a parsed listed price above 0 |
+| `zero_price_item` | At least one parsed price, and all of them are 0. Not evidence that the item is, or is not, merchandise |
+| `unknown_price` | No parsed price on any line |
+
+The view also counts `priced_lines`, `zero_price_lines` and `unparsed_price_lines` for each product.
 
 `*_2020` columns describe what the events recorded in 2020. `current_*` columns would describe the website on the collection date and must not be read as 2020 prices or availability.
 

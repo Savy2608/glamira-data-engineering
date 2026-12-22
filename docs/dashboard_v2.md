@@ -1,6 +1,6 @@
 # Dashboard v2
 
-**Status:** the BigQuery views are live and match the values below. The official private Looker Studio dashboard has three pages: Executive Overview, Product Analytics and Geographic Analytics. On 2026-12-22 all nine BigQuery views were recomputed from their base tables and matched. The final page layouts were not re-checked against the views in this review. `docs/images/dashboard.jpg` shows the original one-page version.
+**Status:** the BigQuery views are live and match the values below. The official private Looker Studio dashboard has three pages: Executive Overview, Product Analytics and Geographic Analytics. On 2026-12-22 all BigQuery views used here were recomputed from their base tables and matched. The final page layouts were not re-checked against the views in this review. `docs/images/dashboard.jpg` shows the original one-page version.
 
 The dashboard started as a copy of the v1 report. The product enrichment data comes from three views:
 
@@ -9,6 +9,19 @@ The dashboard started as a copy of the v1 report. The product enrichment data co
 | Checkout lines by product category | `vw_sales_by_category` | Table with bars | `product_category` | `checkout_item_lines` | Metric, descending |
 | Top 10 products, named | `vw_top_products_named` | Table with bars | `product_label` | `orders_with_product` | Metric, descending |
 | Product information coverage | `vw_enrichment_coverage` | Table | `enrichment_level` | `sold_products`, `checkout_item_lines`, `pct_of_lines` | `checkout_item_lines`, descending |
+
+## Views for the product ranking
+
+These four views were added on 2026-12-22 in `glamira_products_v2`. The dashboard does not use them yet.
+
+| View | Use | Main columns |
+|---|---|---|
+| `vw_top_merchandise` | Top 10 without shipping-label fees and vouchers | `product_label`, `orders_with_product`, `item_type` |
+| `vw_top_priced_items` | Top 10 with a listed price above 0 | `product_label`, `orders_with_product` |
+| `vw_sales_by_item_type` | What the 35,065 checkout lines contain | `item_type`, `checkout_item_lines`, `pct_of_lines` |
+| `vw_product_item_type` | One row per sold product, for drill-down | `product_label`, `item_type`, line counts by price evidence |
+
+Eight of the ten rows in `vw_top_merchandise` are `zero_price_item`, so show `item_type` as a column or color. Product 97507 in `vw_top_priced_items` has the page name `quotation`: it is probably a custom quote, not a catalog item.
 
 ## Expected values
 
@@ -20,12 +33,15 @@ Confirmed in BigQuery on 2026-12-22 and in DuckDB on the local files. Compare th
 | Lines with unknown category | 11,904 |
 | Sum of all category lines | 35,065 |
 | Product 103896, distinct orders | 872 |
+| First row of `vw_top_merchandise` and `vw_top_priced_items` | 90736, 651 orders |
+| Tenth row of `vw_top_merchandise` / `vw_top_priced_items` | 109813, 293 / 99316, 148 |
+| Priced / zero-price / fee / voucher lines | 28,162 / 6,004 / 888 / 11 |
 | Lines whose product has a 2020 page name | 28,137 (80.24%) |
 
 ## Notes on the data
 
 - Category comes from the product page name recorded in 2020. "Unknown" means the name was missing or did not contain exactly one known product type.
 - Only two of the top ten products have a page name. The others keep their ID; names are not guessed.
-- Product 103896 is a shipping-label fee, and seven others in the top ten are zero-price items. Only 90736 and 94244 are priced jewelry.
+- Product 103896 is a shipping-label fee, so `vw_top_products_named` should not be titled "top products" without that note. Use the views below instead.
 - `orders_with_category` must not be summed across categories, because one order can contain several.
 - Website prices, if collected later, are current prices. Do not combine them with 2020 sales.

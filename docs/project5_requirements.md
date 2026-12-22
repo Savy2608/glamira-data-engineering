@@ -71,7 +71,7 @@ The crawler treats this as a refusal. It does not solve challenges, imitate a br
 | Source | Status | What it gives |
 |---|---|---|
 | Page names in the 2020 events, all storefronts | Done | Names for 97.3% of products, from the course dataset itself |
-| Listed prices on 2020 cart lines | Done | Shows which items are fees, vouchers or zero-price (query 06) |
+| Listed prices on 2020 cart lines | Done | Separates priced, zero-price and unknown-price items (`vw_product_item_type`) |
 | Product file from the course | Needs a request | Current attributes, no crawling |
 | Access approved by GLAMIRA | Needs a request | Full crawl; at 3 seconds per request, at least 4.8 hours for sold products and 15.9 hours for all |
 | Public web archive copies from 2020 | Not used | Would match the data period, but needs approval from the course first |
