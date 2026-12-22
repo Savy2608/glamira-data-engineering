@@ -138,6 +138,14 @@ def buffers(stream, chunk=CHUNK):
         rest = data[pos:]
 
 
+def top_slug(names):
+    """Return the most-seen page name and its share of page events."""
+    if not names:
+        return "", ""
+    name, n = min(names.items(), key=lambda x: (-x[1], x[0]))
+    return name, round(n / sum(names.values()), 4)
+
+
 def summarize(events, pages, max_urls):
     """One row per product, and up to max_urls page rows per product ranked by event count."""
     by_product, urls = defaultdict(Counter), defaultdict(Counter)
@@ -148,16 +156,18 @@ def summarize(events, pages, max_urls):
     products, candidates = [], []
     for pid in sorted(by_product):
         ranked = sorted(urls[pid].items(), key=lambda x: (-x[1], x[0]))
-        english = Counter()
+        english, anywhere = Counter(), Counter()
         for url, n in ranked:
+            anywhere[slug(url)] += n
             if is_english(url):
                 english[slug(url)] += n
-        best = min(english.items(), key=lambda x: (-x[1], x[0])) if english else ("", 0)
+        name, share = top_slug(english)
+        any_name, any_share = top_slug(anywhere)
         products.append({
             "product_id": pid, "source_events": sum(by_product[pid].values()),
             "distinct_page_urls": len(ranked), "page_url_events": sum(n for _, n in ranked),
-            "url_slug_2020": best[0],
-            "url_slug_share": round(best[1] / sum(english.values()), 4) if english else "",
+            "url_slug_2020": name, "url_slug_share": share,
+            "url_slug_any_store": any_name, "url_slug_any_store_share": any_share,
             **{e: by_product[pid][e] for e in EVENTS},
         })
         # Try the most-seen English page first, then the most-seen pages from any store.

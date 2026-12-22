@@ -105,6 +105,7 @@ BigQuery does not enforce these keys. Uniqueness of the `fact_sales` key is chec
 | `distinct_page_urls`, `page_url_events` | Distinct product-page URLs, and events that had one |
 | `url_slug_2020` | Most frequent English page name for the product |
 | `url_slug_share` | Share of English page events that used that name (0 to 1) |
+| `url_slug_any_store`, `url_slug_any_store_share` | The same two values across all storefronts and languages |
 
 **`url_candidates.csv`**: up to five pages per product. Primary key: `product_id` + `rank`. URLs keep scheme, host and path only.
 
@@ -130,13 +131,18 @@ Primary key: `product_id`, non-null. 19,557 rows, the same keys as v1. Relations
 | `product_id` | string | 0 | Natural key |
 | `in_sales` | bool | 0 | Appears on a successful checkout line |
 | `source_events` | int64 | 0 | Events in the seven course event types |
-| `url_slug_2020` | string | 925 | Page name seen in the 2020 events, used only when `url_slug_share` ≥ 0.5 |
-| `url_slug_share` | double | 907 | See above |
-| `url_category_2020` | string | 5,549 | Product type, only when the page name contains exactly one known type word |
+| `url_slug_2020` | string | 526 | Page name seen in the 2020 events, used only when its share is ≥ 0.5 and it contains a letter |
+| `url_slug_share` | double | 526 | Share of page events with that name |
+| `url_slug_source` | string | 526 | `english_store`, or `other_store` when no English page name qualifies |
+| `url_category_2020` | string | 5,438 | Product type, only when the page name contains exactly one known type word |
 | `crawl_status` | string | 0 | Crawl result, or `not_collected` |
 | `current_*` | string | 19,557 | Website values; empty until collection is authorized |
 | `current_source_url`, `current_collected_at_utc` | string | 19,557 | Provenance of the `current_*` values |
 | `enrichment_level` | string | 0 | `website`, `historical_url` or `id_only` |
+
+The table loaded in BigQuery is the earlier build: it has no `url_slug_source` and used English storefronts only.
+
+`fact_sales` lines are not all merchandise. Query 06 in `sql/03_product_enrichment.sql` labels each product as `merchandise`, `zero_price_item`, `shipping_label_fee` or `voucher`.
 
 `*_2020` columns describe what the events recorded in 2020. `current_*` columns would describe the website on the collection date and must not be read as 2020 prices or availability.
 

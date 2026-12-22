@@ -31,7 +31,7 @@ Compared with the UniGap brief "Project 05: Data Collection & Storage Foundation
 | 6.3 | Crawl product information; one active product per `product_id` | Partially completed | Crawler built and tested. A five-product trial succeeded, then the main site served a bot challenge (see below) |
 | 6.4 | Store the data in files for later transformation | Partially completed | Extraction and `dim_product` v2 stored as CSV/Parquet; website attributes are empty |
 | 7.1 | Document the setup process | Completed | [Runbook](runbook.md) |
-| 7.2 | Verify data quality | Completed | v1 gates, MongoDB reconciliation, product checks and automated tests |
+| 7.2 | Verify data quality | Completed | v1 gates, MongoDB reconciliation, [BigQuery verification](evidence/bigquery_verification.json), product checks and automated tests |
 | D1 | Deliverable: working VM with MongoDB | Completed | Stopped after the run to save cost; `gcloud compute instances start` restarts it |
 | D2 | Deliverable: Python scripts for IP processing | Completed | `glamira_profile.py`, `process_ip_locations.py` |
 | D3 | Deliverable: documentation of data structure | Completed | Data dictionary |
@@ -46,10 +46,13 @@ Compared with the UniGap brief "Project 05: Data Collection & Storage Foundation
 | With at least one product-page URL | 19,084 |
 | Product keys in the v1 dimension | 19,557 |
 | Keys that appear only in other event types or carts | 140 |
-| Keys with a 2020 page name in `dim_product` v2 | 18,632 (95.3%) |
-| Keys with a product category from that name | 14,008 (71.6%) |
+| Keys with a 2020 page name in `dim_product` v2 | 19,031 (97.3%) |
+| of which from a non-English storefront only | 400 |
+| Keys with a product category from that name | 14,119 (72.2%) |
 | Sales lines before and after the join | 35,065 / 35,065 |
-| Sales lines whose product has a 2020 page name | 28,137 (80.2%) |
+| Sales lines whose product has a 2020 page name | 29,045 (82.8%) |
+
+These figures are for the current local build. The table loaded in BigQuery is the earlier build (18,632 names, 28,137 lines).
 
 ## Why the full crawl has not run
 
@@ -62,3 +65,15 @@ The crawler treats this as a refusal. It does not solve challenges, imitate a br
 1. Permission or an approved access method from GLAMIRA.
 2. A product file supplied by the course.
 3. Written confirmation from the course that the `*_2020` attributes are acceptable instead.
+
+## Lawful ways to fill the gap
+
+| Source | Status | What it gives |
+|---|---|---|
+| Page names in the 2020 events, all storefronts | Done | Names for 97.3% of products, from the course dataset itself |
+| Listed prices on 2020 cart lines | Done | Shows which items are fees, vouchers or zero-price (query 06) |
+| Product file from the course | Needs a request | Current attributes, no crawling |
+| Access approved by GLAMIRA | Needs a request | Full crawl; at 3 seconds per request, at least 4.8 hours for sold products and 15.9 hours for all |
+| Public web archive copies from 2020 | Not used | Would match the data period, but needs approval from the course first |
+
+None of the remaining gap was filled with estimated or generated values.

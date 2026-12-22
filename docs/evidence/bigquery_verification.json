@@ -1,0 +1,59 @@
+{
+  "checked_on": "2026-12-22",
+  "method": "Each reporting view was recomputed from its base tables in BigQuery and compared. Read-only queries.",
+  "fact_sales": {
+    "bad_qty": 0,
+    "checkout_events": 26079,
+    "distinct_grain": 35065,
+    "first_date": "2020-04-01",
+    "item_lines": 35065,
+    "last_date": "2020-06-04",
+    "null_order": 0,
+    "null_product": 0,
+    "order_keys": 26031,
+    "products": 5830
+  },
+  "daily_events_total": 41432473,
+  "event_types_equal_to_local_profile": 27,
+  "unmatched_dimension_keys": {
+    "country": 0,
+    "date": 0,
+    "event_type": 0,
+    "product": 0,
+    "store": 0
+  },
+  "dim_product_v2": {
+    "distinct_keys": 19557,
+    "lines_after_join": 35065,
+    "null_keys": 0,
+    "row_count": 19557
+  },
+  "views_equal_to_base_tables": [
+    "vw_customer_behavior",
+    "vw_daily_trend",
+    "vw_enrichment_coverage",
+    "vw_kpi",
+    "vw_sales_by_category",
+    "vw_shopping_funnel",
+    "vw_top_countries",
+    "vw_top_products",
+    "vw_top_products_named"
+  ],
+  "checkout_lines_by_item_type": {
+    "merchandise": 28162,
+    "zero_price_item": 6004,
+    "shipping_label_fee": 888,
+    "voucher": 11
+  },
+  "products_by_item_type": {
+    "merchandise": 5731,
+    "zero_price_item": 96,
+    "shipping_label_fee": 1,
+    "voucher": 2
+  },
+  "order_keys": {
+    "all": 26031,
+    "with_merchandise": 25150,
+    "shipping_label_fee_only": 869
+  }
+}

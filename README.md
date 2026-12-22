@@ -33,7 +33,8 @@ Raw event documents cannot answer routine questions about shopping behavior: the
 | Distinct products in sales | 5,830 |
 | BigQuery Gold tables / SQL views | 7 / 6 |
 | Distinct product IDs found in seven product event types (v2) | 19,417 |
-| Products given a 2020 page name in `dim_product` v2 | 18,632 of 19,557 |
+| Products given a 2020 page name in `dim_product` v2 | 19,031 of 19,557 |
+| Order keys that contain merchandise | 25,150 of 26,031 |
 
 These units are not interchangeable:
 
@@ -80,6 +81,7 @@ flowchart TB
     A --> X
     E -->|"v1 product keys"| K
     K --> BQ2["BigQuery v2 dataset<br/>1 table, 3 views"]
+    BQ2 --> L
 ```
 
 Solid lines have run. Dashed lines are implemented and tested, but the full crawl has not run.
@@ -120,11 +122,11 @@ The raw export was also imported into MongoDB on a private VM, as the course bri
 The v1 product dimension holds IDs only. Version 2 adds attributes without changing v1:
 
 1. **Extract.** All 41.4M raw events are rescanned in parallel (about one minute on a laptop) to find every product ID and the product pages it was seen on. Query strings are dropped.
-2. **Derive.** The page name recorded in 2020 gives 18,632 products (95.3%) a readable name, and 14,008 a product category. Ambiguous names are left empty.
+2. **Derive.** The page name recorded in 2020 gives 19,031 products (97.3%) a readable name, and 14,119 a product category. English storefronts are preferred, then any other storefront. Ambiguous names are left empty.
 3. **Crawl.** A resumable crawler reads current product data, with robots.txt checks, rate limiting, exponential backoff and a SQLite checkpoint. It accepts a page only if the page states the same product ID.
 4. **Verify.** The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
 
-A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so website attributes stay empty until access is authorized. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. Details are in the [requirement check](docs/project5_requirements.md).
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so website attributes stay empty until access is authorized. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. The loaded table is the earlier build, which read English storefronts only (18,632 names); the current build has not been loaded. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 
@@ -193,6 +195,23 @@ Conditions that are measured and labeled rather than hidden:
 
 These gates show that no event rows were lost or duplicated in aggregate. They do not prove that every source field is correct.
 
+### Finding: not every checkout line is a product sale
+
+Checking the top sellers against their 2020 page names and listed prices showed that 20% of checkout lines are not merchandise:
+
+| Checkout line content | Products | Item lines |
+|---|---:|---:|
+| Merchandise | 5,731 | 28,162 |
+| Zero-price items (listed price is 0 on every parsed line) | 96 | 6,004 |
+| Shipping-label fee (product 103896) | 1 | 888 |
+| Vouchers | 2 | 11 |
+
+Product 103896 ranks first by order keys, but its page name is `shipping-label-fee`, and 869 order keys contain nothing else. Seven more of the top ten are zero-price items. Only two of the top ten, 90736 and 94244, are priced jewelry. `fact_sales` keeps every line, because removing them would hide what the source recorded; query 06 in [`sql/03_product_enrichment.sql`](sql/03_product_enrichment.sql) separates them.
+
+### Warehouse verification
+
+All nine reporting views were recomputed from their base tables in BigQuery and matched. The `fact_sales` key is unique, and no fact row has a non-null key missing from its dimension ([evidence](docs/evidence/bigquery_verification.json)).
+
 ### Where the numbers come from
 
 - **Committed manifests** in [`docs/evidence/`](docs/evidence/) back the event, event-type, IP, geolocation, cart and checkout-line counts. They contain aggregates only.
@@ -203,7 +222,7 @@ These gates show that no event rows were lost or duplicated in aggregate. They d
 
 ![Looker Studio dashboard showing event totals, daily order trend, event volume by type, the shopping funnel by event count, and the top 10 products and countries by distinct orders](docs/images/dashboard.jpg)
 
-Static screenshot of the private Looker Studio dashboard, built on the six BigQuery views. "Distinct Orders" on the dashboard means distinct order keys. Funnel percentages there are relative to product detail views.
+The private Looker Studio dashboard has three pages: Executive Overview, Product Analytics and Geographic Analytics. The screenshot shows the original one-page version, built on the six v1 views. "Distinct Orders" on the dashboard means distinct order keys. Funnel percentages there are relative to product detail views.
 
 ## Business Insights
 
@@ -222,8 +241,8 @@ These are ratios of **event counts, not user conversion rates**. Events are not 
 | The largest drop in event volume is between product view and add to cart | Repeated views per shopper could explain much of it; measure per session before drawing UX conclusions |
 | Checkout-success events are 29.45% of checkout events | Repeated `checkout` events or real abandonment could both cause this |
 | Germany has the most distinct order keys (4,901), followed by the United Kingdom (2,760) and France (1,800) | Compare with traffic by country before treating this as market strength. Country is inferred from IP, not shipping address |
-| Product 103896 leads with 872 distinct order keys, ahead of 90736 with 651 | Catalog and campaign data would be needed to explain why |
-| 94 sold products have no events of the seven product event types, yet account for 6,000 of 35,065 item lines (17%) | They may be add-ons or items added outside product pages. Catalog data is needed to confirm |
+| The top "product", 103896 with 872 order keys, is a shipping-label fee. The best-selling jewelry item is `glamira-ring-gratia` (90736) with 651 | Fees may be for returns or resizing. Exclude them before ranking products or counting product orders |
+| 96 products have a listed price of 0 on every parsed line and account for 6,004 of 35,065 item lines (17%) | They look like free items added to an order, such as gifts or accessories. Catalog data is needed to confirm |
 | Daily order keys are generally higher from late April through early June than in early April | Seasonality, promotions or tracking changes are possible causes; the data does not identify one |
 
 The drop on June 4 is not a trend: the data ends at 10:21 UTC that day.
@@ -250,7 +269,7 @@ config/            configuration templates (placeholders only)
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
-make check    # Ruff, Bash syntax and 96 tests
+make check    # Ruff, Bash syntax and 101 tests
 ```
 
 The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, crawler retry, checkpoint and access rules, the product dimension, a small end-to-end Spark run, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
@@ -273,6 +292,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 - **The funnel is event-based.** It does not follow individual users or sessions.
 - **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
 - **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
+- **Rankings include non-merchandise.** The v1 top-product view and dashboard rank all checkout lines, including fees and zero-price items.
 - **Product data is partial.** Version 2 has page names and categories from 2020 URLs, but no website attributes yet.
 - **Raw data is stored in one restricted place in the cloud.** The course's MongoDB step required uploading the raw archive, which contains IP and e-mail addresses, to a private bucket and VM. Both should be deleted when no longer needed.
 - **The final day is incomplete**, ending at 10:21 UTC.

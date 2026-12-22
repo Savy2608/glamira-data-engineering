@@ -102,6 +102,7 @@ def test_extract_end_to_end(tmp_path):
     products = {r["product_id"]: r for r in csv.DictReader((tmp_path / "out/products.csv").open())}
     assert set(products) == {"1", "2"}  # deduplicated
     assert products["1"]["source_events"] == "3" and products["1"]["url_slug_2020"] == "glamira-ring-demo"
+    assert products["2"]["url_slug_any_store"] == "right"
     urls = crawl.load_candidates(tmp_path / "out/url_candidates.csv")
     assert urls == {"1": [url, "https://www.glamira.de/ring-demo.html"], "2": [f"{SHOP}/right.html"]}
     with pytest.raises(FileExistsError):
@@ -235,6 +236,19 @@ def test_dimension_keeps_grain_sales_rows_and_provenance():
     assert rows["3"]["current_name"] is None and rows["3"]["crawl_status"] == "id_mismatch"
     lines = _lines(["1", "1", "3", None])
     assert sum(dim.verify(table, ids, lines).values()) == 4
+
+
+@pytest.mark.parametrize("row, expected", [
+    ({"url_slug_2020": "ring-a", "url_slug_share": "0.9", "url_slug_any_store": "x-b", "url_slug_any_store_share": "1"},
+     ("ring-a", 0.9, "english_store")),
+    ({"url_slug_2020": "", "url_slug_share": "", "url_slug_any_store": "shipping-label-fee",
+      "url_slug_any_store_share": "1.0"}, ("shipping-label-fee", 1.0, "other_store")),
+    ({"url_slug_any_store": "ring-c", "url_slug_any_store_share": "0.4"}, (None, None, None)),  # ambiguous
+    ({"url_slug_any_store": "-8809", "url_slug_any_store_share": "1.0"}, (None, None, None)),  # not a name
+    ({}, (None, None, None)),
+])
+def test_page_name_prefers_english_and_rejects_weak_evidence(row, expected):
+    assert dim.page_name(row) == expected
 
 
 def test_dimension_rejects_duplicates_and_changed_keys():

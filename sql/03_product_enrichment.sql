@@ -40,3 +40,21 @@ SELECT COALESCE(p.enrichment_level, 'no_product_row') AS enrichment_level,
 FROM `YOUR_PROJECT.glamira_gold.fact_sales` AS s
 LEFT JOIN `YOUR_PROJECT.glamira_products_v2.dim_product` AS p USING (product_id)
 GROUP BY enrichment_level;
+
+-- 06: what the checkout lines contain. Read-only; not used by the dashboard yet.
+-- 103896 is a shipping-label fee and 80464/80465 are vouchers, according to their 2020 page names.
+-- zero_price_item: the product has a listed price of 0 on every parsed line, so it was never sold for money.
+WITH per_product AS (
+  SELECT product_id, COUNT(*) AS item_lines,
+    COUNTIF(listed_price_amount = 0) AS zero_lines, COUNTIF(listed_price_amount > 0) AS priced_lines
+  FROM `YOUR_PROJECT.glamira_gold.fact_sales`
+  GROUP BY product_id
+)
+SELECT CASE
+    WHEN product_id = '103896' THEN 'shipping_label_fee'
+    WHEN product_id IN ('80464', '80465') THEN 'voucher'
+    WHEN priced_lines = 0 AND zero_lines > 0 THEN 'zero_price_item'
+    ELSE 'merchandise' END AS item_type,
+  COUNT(*) AS distinct_products, SUM(item_lines) AS checkout_item_lines
+FROM per_product
+GROUP BY item_type ORDER BY checkout_item_lines DESC;

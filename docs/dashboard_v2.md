@@ -1,8 +1,8 @@
 # Dashboard v2
 
-**Status:** the BigQuery views are live and match the values below. The private Looker Studio report has two pages: the copied v1 charts and a product enrichment page with the three charts below and source notes. On 2026-12-22 the figures displayed in all three were compared with the BigQuery views and matched. `docs/images/dashboard.jpg` shows v1.
+**Status:** the BigQuery views are live and match the values below. The official private Looker Studio dashboard has three pages: Executive Overview, Product Analytics and Geographic Analytics. On 2026-12-22 all nine BigQuery views were recomputed from their base tables and matched. The final page layouts were not re-checked against the views in this review. `docs/images/dashboard.jpg` shows the original one-page version.
 
-The report is a copy, so the original v1 report stays available for comparison. The second page adds these charts:
+The dashboard started as a copy of the v1 report. The product enrichment data comes from three views:
 
 | Chart | Source view | Type | Dimension | Metric | Sort |
 |---|---|---|---|---|---|
@@ -26,5 +26,6 @@ Confirmed in BigQuery on 2026-12-22 and in DuckDB on the local files. Compare th
 
 - Category comes from the product page name recorded in 2020. "Unknown" means the name was missing or did not contain exactly one known product type.
 - Only two of the top ten products have a page name. The others keep their ID; names are not guessed.
+- Product 103896 is a shipping-label fee, and seven others in the top ten are zero-price items. Only 90736 and 94244 are priced jewelry.
 - `orders_with_category` must not be summed across categories, because one order can contain several.
 - Website prices, if collected later, are current prices. Do not combine them with 2020 sales.

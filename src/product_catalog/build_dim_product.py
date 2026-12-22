@@ -30,7 +30,8 @@ CURRENT = ("name", "model", "sku", "brand", "category", "collection", "material"
            "price", "price_from", "currency", "availability")
 SCHEMA = pa.schema([
     pa.field("product_id", pa.string(), nullable=False), ("in_sales", pa.bool_()), ("source_events", pa.int64()),
-    ("url_slug_2020", pa.string()), ("url_slug_share", pa.float64()), ("url_category_2020", pa.string()),
+    ("url_slug_2020", pa.string()), ("url_slug_share", pa.float64()),
+    ("url_slug_source", pa.string()), ("url_category_2020", pa.string()),
     ("crawl_status", pa.string()), *[("current_" + c, pa.string()) for c in CURRENT],
     ("current_source_url", pa.string()), ("current_collected_at_utc", pa.string()),
     ("enrichment_level", pa.string()),
@@ -42,6 +43,16 @@ def category(slug):
     words = slug.replace("_", "-").split("-") if slug else []
     found = {CATEGORIES[w] for w in words if w in CATEGORIES}
     return found.pop() if len(found) == 1 else None
+
+
+def page_name(row):
+    """Return (slug, share, source). Other stores are used only when no English page name is reliable."""
+    for column, source in (("url_slug_2020", "english_store"), ("url_slug_any_store", "other_store")):
+        slug = row.get(column) or ""
+        share = float(row.get(column.replace("_2020", "") + "_share") or 0)
+        if share >= MIN_SLUG_SHARE and any(c.isalpha() for c in slug):
+            return slug, share, source
+    return None, None, None
 
 
 def read_v1(cloud):
@@ -67,12 +78,12 @@ def build(ids, sales_ids, products, crawled):
     result = []
     for pid in sorted(ids):
         u, c = urls.get(pid, {}), pages.get(pid, {})
-        share = float(u.get("url_slug_share") or 0)
-        slug = (u.get("url_slug_2020") or None) if share >= MIN_SLUG_SHARE else None
+        slug, share, source = page_name(u)
         live = c.get("status") == "success"
         result.append({
             "product_id": pid, "in_sales": pid in sales_ids, "source_events": int(u.get("source_events") or 0),
-            "url_slug_2020": slug, "url_slug_share": share or None, "url_category_2020": category(slug),
+            "url_slug_2020": slug, "url_slug_share": share, "url_slug_source": source,
+            "url_category_2020": category(slug),
             "crawl_status": c.get("status") or "not_collected",
             **{"current_" + k: (c.get(k) or None) if live else None for k in CURRENT},
             "current_source_url": c.get("final_url") if live else None,
@@ -118,6 +129,7 @@ def run(cloud, extract, crawl, output):
         "sales_lines_before_join": lines.num_rows, "sales_lines_after_join": sum(line_levels.values()),
         "sales_lines_by_enrichment": {str(k): v for k, v in line_levels.items()},
         "products_by_enrichment": dict(Counter(dim["enrichment_level"].to_pylist())),
+        "products_by_slug_source": {str(k): v for k, v in Counter(dim["url_slug_source"].to_pylist()).items()},
         "products_by_crawl_status": dict(Counter(dim["crawl_status"].to_pylist())),
         "products_by_url_category_2020": {str(k): v for k, v in
                                           Counter(dim["url_category_2020"].to_pylist()).most_common()},
