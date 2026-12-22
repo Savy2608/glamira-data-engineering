@@ -225,9 +225,27 @@ The nine v1 and v2 reporting views and the four item-type views were recomputed 
 
 ## Analytics Dashboard
 
-![Looker Studio dashboard showing event totals, daily order trend, event volume by type, the shopping funnel by event count, and the top 10 products and countries by distinct orders](docs/images/dashboard.jpg)
+The private Looker Studio dashboard has three pages. These static screenshots were taken on 2026-12-22, and their printed figures match the BigQuery views.
 
-The private Looker Studio dashboard has three pages: Executive Overview, Product Analytics and Geographic Analytics. The screenshot shows the original one-page version, built on the six v1 views. "Distinct Orders" on the dashboard means distinct order keys. Funnel percentages there are relative to product detail views.
+**Executive Overview**
+
+![Executive Overview: 41,432,473 events, 26,031 distinct orders, 5,830 products and 35,065 checkout item lines, with the daily order trend, event volume by type, shopping funnel by event count, and top 10 priced products and countries](docs/images/01_executive_overview.png)
+
+**Product Analytics**
+
+![Product Analytics: checkout lines by category led by rings with 17,263, the top 10 products with a positive list price led by glamira-ring-gratia with 651 orders, and product name coverage of 80.24% of lines](docs/images/02_product_analytics.png)
+
+**Geographic Analytics**
+
+![Geographic Analytics: a map and a bar chart of the top 10 countries by distinct orders, led by Germany with 4,901, the United Kingdom with 2,760 and France with 1,800](docs/images/03_geographic_analytics.png)
+
+How to read it:
+
+- **"Distinct Orders"** means distinct order keys, and funnel percentages are relative to product detail views.
+- **The product ranking** uses `vw_top_priced_items`: products with a listed price above 0 on at least one line. Fees, vouchers and zero-price items are excluded.
+- **`quotation`** (product 97507) may be a custom quote. Its catalog status is not verified, so it is kept and noted.
+- **`unknown`** category means the 2020 page name was missing or did not name exactly one product type.
+- **Name coverage** reflects the product table loaded in BigQuery, not the newer local build.
 
 ## Business Insights
 
@@ -263,7 +281,7 @@ sql/               validation queries, six reporting views and v2 product checks
 scripts/gcp/       guarded upload, submit, load and dry-run scripts
 scripts/vm/        guarded raw upload and private MongoDB VM setup
 tests/             unit, local Spark and deployment-safeguard tests
-docs/              data dictionary, requirement check, runbook, report, evidence and dashboard image
+docs/              data dictionary, requirement check, runbook, report, evidence and dashboard images
 config/            configuration templates (placeholders only)
 ```
 
@@ -297,7 +315,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 - **The funnel is event-based.** It does not follow individual users or sessions.
 - **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
 - **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
-- **The v1 product ranking includes fees.** `vw_top_products` and the published screenshot rank all checkout lines. The v2 views separate item types, but what the zero-price items are is still unknown.
+- **The v1 product ranking includes fees.** `vw_top_products` ranks all checkout lines. The dashboard uses the v2 view of priced items instead, but what the zero-price items are is still unknown.
 - **Product data is partial.** Version 2 has page names and categories from 2020 URLs, but no website attributes yet.
 - **Raw data is stored in one restricted place in the cloud.** The course's MongoDB step required uploading the raw archive, which contains IP and e-mail addresses, to a private bucket and VM. Both should be deleted when no longer needed.
 - **The final day is incomplete**, ending at 10:21 UTC.

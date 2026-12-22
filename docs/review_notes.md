@@ -10,6 +10,7 @@ The reviews below were carried out with AI assistants (ChatGPT and Claude) at th
 - Ran the v2 SQL in DuckDB against the local dimension and the 35,065 v1 checkout lines. It was then run in BigQuery with the same results, and the v1 tables kept their row counts and modification times.
 - Recomputed all nine reporting views from their base tables in BigQuery; all matched. `sql/02_dashboard_views.sql` had contained templates with extra columns and now holds the live definitions.
 - Found that the top-ranked product is a shipping-label fee and corrected that insight. After review feedback, zero-price items are labeled separately instead of being called non-merchandise, products without any parsed price are `unknown_price`, and four views were added. No existing table or view changed.
+- Replaced the v1 screenshot with three screenshots of the current dashboard. They show aggregates only, no account or project names, and no metadata except capture timestamps. Their printed figures match BigQuery.
 - 106 tests pass: the 46 earlier tests and 60 new ones. They use synthetic data and no network.
 - Ran the VM and MongoDB scripts on a real VM. One fix was needed: granting bucket access now waits until the new service account is visible. All seven comparisons with v1 passed.
 - Six distinct product pages were requested during crawler development, some more than once, plus robots.txt files, one sitemap request and one request to the class URL pattern. Collection stopped at the first bot challenge.
