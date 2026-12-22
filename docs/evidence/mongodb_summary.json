@@ -1,0 +1,50 @@
+{
+  "source": "MongoDB on a private VM",
+  "run_date_utc": "2026-12-22",
+  "checks": {
+    "documents_equal_v1": true,
+    "event_type_counts_equal_v1": true,
+    "unique_valid_ips_equal_v1": true,
+    "geo_status_event_counts_equal_v1": true,
+    "script_and_collection_totals_agree": true,
+    "all_events_accounted_for": true,
+    "no_missing_ip_type_or_time": true
+  },
+  "summary": {
+    "documents": 41432473,
+    "first_ts": 1585699201,
+    "last_ts": 1591266092,
+    "missing_collection": 0,
+    "missing_ip": 0,
+    "missing_time_stamp": 0
+  },
+  "event_types": 27,
+  "ip_locations": {
+    "documents": 3239627,
+    "geo": {
+      "ipv6_not_supported": {
+        "ips": 1464,
+        "events": 3806
+      },
+      "matched": {
+        "ips": 3199456,
+        "events": 40945783
+      },
+      "non_public_ip": {
+        "ips": 306,
+        "events": 6103
+      },
+      "not_found": {
+        "ips": 36471,
+        "events": 455806
+      },
+      "partial_match": {
+        "ips": 1930,
+        "events": 20969
+      }
+    }
+  },
+  "events_with_rejected_ip": {
+    "invalid_ip": 6
+  }
+}

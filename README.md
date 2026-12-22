@@ -2,7 +2,7 @@
 
 A batch pipeline on Google Cloud that turns a 33.53 GB MongoDB BSON export (41.4 million e-commerce events) into a reconciled Bronze → Silver → Gold warehouse in BigQuery, with a Looker Studio dashboard on top.
 
-**Author:** Vy Ngo · **Data period:** April 1 – June 4, 2020 (UTC) · **Status:** batch `v1` completed; product enrichment `v2` built locally; educational project, not a production service
+**Author:** Vy Ngo · **Data period:** April 1 – June 4, 2020 (UTC) · **Status:** batch `v1` completed; product enrichment `v2` loaded to BigQuery; educational project, not a production service
 
 **Contents:** [Overview](#project-overview) · [Results](#key-results) · [Architecture](#end-to-end-data-architecture) · [Data model](#data-warehouse-and-dimensional-modeling) · [Data quality](#data-quality-and-validation) · [Dashboard](#analytics-dashboard) · [Setup](#setup-and-reproduction) · [Trade-offs](#engineering-decisions-and-trade-offs) · [Limitations](#known-limitations)
 
@@ -15,7 +15,7 @@ The source is a historical clickstream from GLAMIRA, an online jewelry retailer:
 Raw event documents cannot answer routine questions about shopping behavior: they are large, nested, inconsistently formatted and contain personal identifiers. The project set out to:
 
 1. Make event volume, shopping stages, products and markets queryable in SQL.
-2. Keep raw personal identifiers out of the cloud.
+2. Keep raw personal identifiers out of the analytics pipeline and the warehouse.
 3. Account for every source event, and make data problems visible instead of hiding them.
 
 ## Key Results
@@ -67,13 +67,19 @@ flowchart TB
     end
     E --> F
     M --> F
-    subgraph V2["Product enrichment v2 (local)"]
+    subgraph MDB["MongoDB reconciliation (private VM, raw data)"]
+        RB["Private raw bucket"] --> MG["MongoDB 8.0<br/>41,432,473 documents"]
+        MG --> IPL["ip_locations collection + file<br/>process_ip_locations.py"]
+    end
+    A --> RB
+    subgraph V2["Product enrichment v2"]
         X["Extract product IDs + page URLs<br/>extract_candidates.py"] --> K["dim_product v2<br/>build_dim_product.py"]
         X -.->|"needs site permission"| W["Crawl product pages<br/>crawl_products.py"]
         W -.-> K
     end
     A --> X
     E -->|"v1 product keys"| K
+    K --> BQ2["BigQuery v2 dataset<br/>1 table, 3 views"]
 ```
 
 Solid lines have run. Dashed lines are implemented and tested, but the full crawl has not run.
@@ -105,6 +111,10 @@ Solid lines have run. Dashed lines are implemented and tested, but the full craw
 
 Every run writes to its own prefix and refuses to start if that prefix already exists.
 
+### MongoDB cross-check
+
+The raw export was also imported into MongoDB on a private VM, as the course brief requires. This gave an independent check of v1: total documents, all 27 event-type counts, 3,239,627 unique valid IPs and every geolocation status count are identical ([evidence](docs/evidence/mongodb_summary.json)). The VM accepts SSH only through Identity-Aware Proxy, and MongoDB listens on localhost with authentication. The analytics pipeline does not depend on it.
+
 ### Product enrichment (v2)
 
 The v1 product dimension holds IDs only. Version 2 adds attributes without changing v1:
@@ -114,7 +124,7 @@ The v1 product dimension holds IDs only. Version 2 adds attributes without chang
 3. **Crawl.** A resumable crawler reads current product data, with robots.txt checks, rate limiting, exponential backoff and a SQLite checkpoint. It accepts a page only if the page states the same product ID.
 4. **Verify.** The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
 
-A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so website attributes stay empty until access is authorized. Version 2 has not been loaded to BigQuery. Details are in the [requirement check](docs/project5_requirements.md).
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so website attributes stay empty until access is authorized. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 
@@ -224,10 +234,10 @@ The drop on June 4 is not a trend: the data ends at 10:21 UTC that day.
 src/local_prep/    streaming profiling, Parquet staging, pseudonymization, price recovery
 src/spark/         Bronze → Silver → Gold PySpark job
 src/product_catalog/ product extraction, crawler and dim_product v2
-src/mongodb/       IP geolocation from MongoDB and exploration queries
+src/mongodb/       IP geolocation, exploration and quality checks in MongoDB
 sql/               validation queries, six reporting views and v2 product checks
 scripts/gcp/       guarded upload, submit, load and dry-run scripts
-scripts/vm/        guarded raw upload and private MongoDB VM setup (not yet run)
+scripts/vm/        guarded raw upload and private MongoDB VM setup
 tests/             unit, local Spark and deployment-safeguard tests
 docs/              data dictionary, requirement check, runbook, report, evidence and dashboard image
 config/            configuration templates (placeholders only)
@@ -240,7 +250,7 @@ config/            configuration templates (placeholders only)
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
-make check    # Ruff, Bash syntax and 95 tests
+make check    # Ruff, Bash syntax and 96 tests
 ```
 
 The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, crawler retry, checkpoint and access rules, the product dimension, a small end-to-end Spark run, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
@@ -251,7 +261,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 
 | Decision | Reason | Trade-off |
 |---|---|---|
-| Prepare and pseudonymize locally | Raw identifiers never reach the cloud | Bound to one machine; not incrementally scheduled |
+| Prepare and pseudonymize locally | Raw identifiers never enter the Spark pipeline or BigQuery | Bound to one machine; not incrementally scheduled |
 | Left joins with uniqueness checks | Keep events that lack enrichment without multiplying rows | Extra Spark actions per run |
 | Label ambiguous currency (`$`, `kr`, `£`) instead of guessing from country | Avoids false precision | 30% of checkout lines have no ISO currency code, including missing values |
 | Pin expected row counts to the v1 snapshot | Strong reconciliation for a fixed historical dataset | A recurring pipeline would need per-run manifests |
@@ -264,7 +274,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 - **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
 - **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
 - **Product data is partial.** Version 2 has page names and categories from 2020 URLs, but no website attributes yet.
-- **MongoDB has not been used.** The course brief asks for a VM with MongoDB; v1 read the BSON export directly. Setup scripts are ready but have not been run.
+- **Raw data is stored in one restricted place in the cloud.** The course's MongoDB step required uploading the raw archive, which contains IP and e-mail addresses, to a private bucket and VM. Both should be deleted when no longer needed.
 - **The final day is incomplete**, ending at 10:21 UTC.
 - **This is a one-time batch.** Expected counts are pinned to the v1 snapshot, and there is no scheduling or monitoring.
 

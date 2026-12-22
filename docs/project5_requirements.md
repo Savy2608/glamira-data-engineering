@@ -14,29 +14,29 @@ Compared with the UniGap brief "Project 05: Data Collection & Storage Foundation
 | 2.2 | Learn storage classes | Not verified | Learning goal; Standard class is in use |
 | 2.3 | Set up authentication | Completed | Authenticated CLI access; a dedicated service account is described for v1 |
 | 2.4 | Test file uploads | Completed | Bronze Parquet files are in GCS |
-| 2.5 | Upload the raw data file to a `raw_…` bucket | **Missing** | Only pseudonymized data was uploaded. `scripts/vm/01_upload_raw.sh` is ready |
-| 3.1 | Set up a VM instance | **Missing** | The project has no VM. `02_create_vm.sh` is ready |
-| 3.2 | Install MongoDB on the VM | **Missing** | `03_install_mongodb.sh` is ready |
-| 3.3 | Set up security policies | **Missing** | Designed: IAP-only SSH, localhost-only MongoDB with authentication |
-| 3.4 | Test the connection | **Missing** | Built into the install script |
-| 4.1 | Import raw data into MongoDB | **Missing** | `04_import_bson.sh` checks the document count |
-| 4.2 | Basic MongoDB queries | **Missing** | `src/mongodb/explore.js` is written, not run |
+| 2.5 | Upload the raw data file to a `raw_…` bucket | Completed | Private bucket; size and CRC32C checksum equal the local file |
+| 3.1 | Set up a VM instance | Completed | `e2-standard-2`, Debian 12, 100 GB disk, automatic stop |
+| 3.2 | Install MongoDB on the VM | Completed | MongoDB 8.0.40, `03_install_mongodb.sh` |
+| 3.3 | Set up security policies | Completed | IAP-only SSH, localhost-only MongoDB with authentication, read-only service account |
+| 3.4 | Test the connection | Completed | Authenticated connection works; ports 22 and 27017 are blocked from the internet |
+| 4.1 | Import raw data into MongoDB | Completed | 41,432,473 documents, 0 failures ([evidence](evidence/mongodb_summary.json)) |
+| 4.2 | Basic MongoDB queries | Completed | [Output](evidence/mongodb_explore.txt) of `explore.js`, aggregates only |
 | 4.3 | Document the data structure | Completed | [Data dictionary](data_dictionary.md), from a full profile |
 | 4.4 | Create a data dictionary | Completed | [Data dictionary](data_dictionary.md) |
 | 5.1 | Install the ip2location library | Completed | Pinned in `requirements-local.txt` |
-| 5.2 | Read unique IPs from MongoDB and geolocate | Partially completed | Done for 3,239,627 IPs directly from BSON. The MongoDB version is written and unit-tested |
-| 5.3 | Write results to a file and a MongoDB collection | Partially completed | File done; collection missing |
+| 5.2 | Read unique IPs from MongoDB and geolocate | Completed | 3,239,627 IPs; every status count equals v1 |
+| 5.3 | Write results to a file and a MongoDB collection | Completed | CSV and `ip_locations` collection, both on the VM |
 | 6.1 | Filter six event types for `product_id` (or `viewing_product_id`) and `current_url` | Completed | [Extraction summary](evidence/product_extract_summary.json) |
 | 6.2 | Filter `product_view_all_recommend_clicked` for `viewing_product_id` and `referrer_url` | Completed | 16,682 events, same summary |
 | 6.3 | Crawl product information; one active product per `product_id` | Partially completed | Crawler built and tested. A five-product trial succeeded, then the main site served a bot challenge (see below) |
 | 6.4 | Store the data in files for later transformation | Partially completed | Extraction and `dim_product` v2 stored as CSV/Parquet; website attributes are empty |
 | 7.1 | Document the setup process | Completed | [Runbook](runbook.md) |
-| 7.2 | Verify data quality | Completed | v1 gates, product checks and automated tests |
-| D1 | Deliverable: working VM with MongoDB | **Missing** | See 3.1 to 4.2 |
+| 7.2 | Verify data quality | Completed | v1 gates, MongoDB reconciliation, product checks and automated tests |
+| D1 | Deliverable: working VM with MongoDB | Completed | Stopped after the run to save cost; `gcloud compute instances start` restarts it |
 | D2 | Deliverable: Python scripts for IP processing | Completed | `glamira_profile.py`, `process_ip_locations.py` |
 | D3 | Deliverable: documentation of data structure | Completed | Data dictionary |
 | D4 | Deliverable: GitHub repository | Completed | This repository |
-| D5 | Workflow: develop locally, push, clone on the VM | Partially completed | Steps are in the runbook; the VM part is missing |
+| D5 | Workflow: develop locally, push, clone on the VM | Completed | The VM ran a clone of the `project5-completion` branch |
 
 ## Product collection result
 

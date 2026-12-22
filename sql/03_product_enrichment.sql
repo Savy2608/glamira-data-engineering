@@ -20,3 +20,23 @@ SELECT COALESCE(p.url_category_2020, 'unknown') AS product_category,
 FROM `YOUR_PROJECT.glamira_gold.fact_sales` AS s
 LEFT JOIN `YOUR_PROJECT.glamira_products_v2.dim_product` AS p USING (product_id)
 GROUP BY product_category;
+
+-- 04: v1 top products with readable names. The ranking must equal vw_top_products.
+-- Products without a usable 2020 page name keep their ID as the label.
+CREATE VIEW `YOUR_PROJECT.glamira_products_v2.vw_top_products_named` AS
+SELECT s.product_id, COALESCE(MAX(p.url_slug_2020), CONCAT('ID ', s.product_id)) AS product_label,
+  COALESCE(MAX(p.url_category_2020), 'unknown') AS product_category,
+  COUNT(DISTINCT s.order_key) AS orders_with_product, COUNT(*) AS checkout_item_lines
+FROM `YOUR_PROJECT.glamira_gold.fact_sales` AS s
+LEFT JOIN `YOUR_PROJECT.glamira_products_v2.dim_product` AS p USING (product_id)
+WHERE s.product_id IS NOT NULL
+GROUP BY s.product_id ORDER BY orders_with_product DESC, s.product_id LIMIT 10;
+
+-- 05: coverage, so the dashboard shows how much of sales is described.
+CREATE VIEW `YOUR_PROJECT.glamira_products_v2.vw_enrichment_coverage` AS
+SELECT COALESCE(p.enrichment_level, 'no_product_row') AS enrichment_level,
+  COUNT(DISTINCT s.product_id) AS sold_products, COUNT(*) AS checkout_item_lines,
+  ROUND(100 * SAFE_DIVIDE(COUNT(*), SUM(COUNT(*)) OVER ()), 2) AS pct_of_lines
+FROM `YOUR_PROJECT.glamira_gold.fact_sales` AS s
+LEFT JOIN `YOUR_PROJECT.glamira_products_v2.dim_product` AS p USING (product_id)
+GROUP BY enrichment_level;

@@ -12,11 +12,11 @@ ALLOWED = re.compile(
     r"(?:README\.md|\.gitignore|\.gitattributes|\.github/workflows/ci\.yml|"
     r"Makefile|pyproject\.toml|requirements-(?:dev|local)\.txt|publish_to_github\.sh|"
     r"config/(?:pipeline|vm)\.env\.example|src/(?:local_prep|spark)/glamira_[a-z_]+\.py|src/product_catalog/[a-z_]+\.py|"
-    r"src/mongodb/(?:process_ip_locations\.py|explore\.js)|scripts/vm/(?:0[1-5]_[a-z_]+|_common)\.sh|"
+    r"src/mongodb/(?:process_ip_locations\.py|explore\.js|quality_checks\.js)|scripts/vm/(?:0[1-5]_[a-z_]+|_common)\.sh|"
     r"scripts/(?:gcp/(?:0[1-6]_[a-z_0-9]+|_common)\.sh|check_publish\.py)|"
     r"tests/[a-z_]+\.py|sql/0[1-3]_[a-z_]+\.sql|"
-    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|data_dictionary\.md|project5_requirements\.md|images/dashboard\.jpg|evidence/(?:cloud_manifest\.json|"
-    r"event_counts\.csv|money_manifest\.json|profile_summary\.json|product_extract_summary\.json|dim_product_summary\.json)))"
+    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|data_dictionary\.md|project5_requirements\.md|dashboard_v2\.md|images/dashboard\.jpg|evidence/(?:cloud_manifest\.json|"
+    r"event_counts\.csv|money_manifest\.json|profile_summary\.json|product_extract_summary\.json|dim_product_summary\.json|mongodb_summary\.json|mongodb_explore\.txt)))"
 )
 # Heuristic high-confidence checks; intentionally avoid printing matched values.
 PATTERNS = {

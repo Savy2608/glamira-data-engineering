@@ -96,11 +96,13 @@ python src/product_catalog/build_dim_product.py --cloud-ready "$LOCAL/glamira_cl
 - Exit code 3 means the site denied access or sent a challenge. Stop and ask for permission; do not change the user agent or domain to get around it.
 - Expected from the extraction: 41,432,473 documents and 19,417 product IDs.
 
-To publish v2 (billable), run `CONFIRM_COST=yes DIM_DIR="$CATALOG/dim_product_v2" scripts/gcp/06_load_dim_product_v2.sh`. It creates a new dataset, `glamira_products_v2`. Then run [`sql/03_product_enrichment.sql`](../sql/03_product_enrichment.sql) one statement at a time.
+To publish v2 (billable), run `CONFIRM_COST=yes DIM_DIR="$CATALOG/dim_product_v2" scripts/gcp/06_load_dim_product_v2.sh`. It creates a new dataset, `glamira_products_v2`. Then run [`sql/03_product_enrichment.sql`](../sql/03_product_enrichment.sql) one statement at a time. This was done on 2026-12-22: 19,557 unique keys, 35,065 sales lines before and after the join, and no change to the v1 tables.
 
-## 5. MongoDB VM (not yet run)
+## 5. MongoDB VM
 
 The VM has its own network. The only inbound rule is SSH from Google's Identity-Aware Proxy range, and MongoDB listens on localhost with authentication on.
+
+**Completed run (2026-12-22):** the import took 23 minutes, and the count check and index builds another 10. IP geolocation took 8 minutes and the quality checks 5. All seven comparisons with v1 passed; see [`mongodb_summary.json`](evidence/mongodb_summary.json) and [`mongodb_explore.txt`](evidence/mongodb_explore.txt). Connections from the internet to ports 22 and 27017 were blocked when tested.
 
 **Estimated cost** (us-central1 list prices read on 2026-12-22; check before running):
 
@@ -134,6 +136,7 @@ source ~/.glamira_mongo.env
 mongosh "$MONGO_URI" --quiet --file src/mongodb/explore.js | tee ~/explore_output.txt
 python3 -m venv ~/venv && ~/venv/bin/pip install -r requirements-local.txt
 ~/venv/bin/python src/mongodb/process_ip_locations.py --bin ~/IP-COUNTRY-REGION-CITY.BIN --output ~/ip_locations.csv
+mongosh "$MONGO_URI" --quiet --file src/mongodb/quality_checks.js
 ```
 
 Copy the IP2Location file to the VM first with `gcloud compute scp --tunnel-through-iap`. Expect 41,432,473 documents and 3,239,627 unique valid IPs.

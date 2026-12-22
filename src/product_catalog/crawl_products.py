@@ -357,6 +357,13 @@ def load_candidates(path, template=False):
     return products
 
 
+def prioritize(products, dimension):
+    """Sold products first, then by 2020 event volume, so an early stop still covers what matters most."""
+    rows = pq.read_table(dimension, columns=["product_id", "in_sales", "source_events"]).to_pylist()
+    rank = {r["product_id"]: (not r["in_sales"], -r["source_events"]) for r in rows}
+    return {pid: products[pid] for pid in sorted(products, key=lambda x: (rank.get(x, (True, 0)), x))}
+
+
 def export(db, output):
     rows = [dict(zip(COLUMNS, r, strict=True)) for r in db.execute("SELECT * FROM results ORDER BY product_id")]
     pq.write_table(pa.Table.from_pylist(rows, schema=SCHEMA), output / "products_crawled.parquet")
@@ -404,6 +411,7 @@ def main():
     p.add_argument("--limit", type=int, default=20, help="Products this run (default 20)")
     p.add_argument("--all", action="store_true", help="Crawl everything; use only after a reviewed trial")
     p.add_argument("--delay", type=float, default=3.0, help="Minimum seconds between requests (at least 1)")
+    p.add_argument("--priority", type=Path, help="dim_product.parquet; crawl sold products first")
     p.add_argument("--template-url", action="store_true",
                    help="Also try /catalog/product/view/id/ID last; robots.txt may disallow it")
     a = p.parse_args()
@@ -411,6 +419,8 @@ def main():
         p.error("--delay must be at least 1 second and --limit positive")
     os.umask(0o077)
     products = load_candidates(a.candidates.expanduser(), a.template_url)
+    if a.priority:
+        products = prioritize(products, a.priority.expanduser())
     summary = crawl(products, a.output.expanduser(), Crawler(delay=a.delay), None if a.all else a.limit)
     print(json.dumps(summary, indent=2))
     return 3 if summary["blocked_reason"] else 0

@@ -213,6 +213,15 @@ def _lines(products):
                      "product_id": pa.array(products, pa.string())})
 
 
+def test_priority_puts_sold_products_first_and_keeps_every_candidate(tmp_path):
+    pq.write_table(pa.table({"product_id": ["1", "2", "3"], "in_sales": [False, True, True],
+                             "source_events": [900, 5, 50]}), tmp_path / "dim.parquet")
+    products = {p: [f"{SHOP}/{p}.html"] for p in ("1", "2", "3", "4")}
+    ordered = crawl.prioritize(products, tmp_path / "dim.parquet")
+    assert list(ordered) == ["3", "2", "1", "4"]
+    assert ordered == products
+
+
 def test_dimension_keeps_grain_sales_rows_and_provenance():
     ids = {"1", "2", "3"}
     urls = [{"product_id": "1", "source_events": "5", "url_slug_2020": "glamira-ring-a", "url_slug_share": "1.0"},

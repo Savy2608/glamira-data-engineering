@@ -140,9 +140,9 @@ Primary key: `product_id`, non-null. 19,557 rows, the same keys as v1. Relations
 
 `*_2020` columns describe what the events recorded in 2020. `current_*` columns would describe the website on the collection date and must not be read as 2020 prices or availability.
 
-## 5. MongoDB `ip_locations` (script ready, not yet run on MongoDB)
+## 5. MongoDB `ip_locations` (MongoDB, private VM)
 
-One document per valid IP. `_id` is the canonical IP address, so the collection contains raw **PII** and stays on the VM. Fields: `ip`, `input_status`, `event_count`, `geo_status`, `country_code`, `country_name`, `region`, `city`.
+One document per valid IP; 3,239,627 documents. `_id` is the canonical IP address, so the collection contains raw **PII** and stays on the VM. Fields: `ip`, `input_status`, `event_count`, `geo_status`, `country_code`, `country_name`, `region`, `city`.
 
 ## 6. Data quality rules
 

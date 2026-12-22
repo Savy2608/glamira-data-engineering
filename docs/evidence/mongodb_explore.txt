@@ -1,0 +1,79 @@
+collections: summary
+documents: 41432473 (v1 reference: 41432473)
+indexes: _id_, collection_1, ip_1
+
+events by type (v1 reference: 27 types)
+view_listing_page 11259694
+view_product_detail 10944427
+select_product_option 8844342
+select_product_option_quality 2231825
+view_static_page 1451565
+view_landing_page 1434230
+product_detail_recommendation_visible 1302362
+view_home_page 1053420
+listing_page_recommendation_visible 718048
+product_detail_recommendation_noticed 490780
+view_shopping_cart 343077
+landing_page_recommendation_visible 314999
+search_box_action 238308
+add_to_cart_action 187901
+product_detail_recommendation_clicked 179228
+view_my_account 112066
+checkout 88540
+landing_page_recommendation_noticed 58186
+listing_page_recommendation_noticed 39819
+view_all_recommend 33664
+checkout_success 26079
+listing_page_recommendation_clicked 25545
+landing_page_recommendation_clicked 20128
+product_view_all_recommend_clicked 16682
+view_sorting_relevance 15284
+sorting_relevance_click_action 1713
+back_to_product_action 561
+
+fields and types in a 10,000-document sample
+_id objectId 10000
+api_version string 10000
+cart_products array 99
+cat_id null 2876
+collect_id string 2876
+collection string 10000
+currency string 46
+current_url string 10000
+device_id string 10000
+email_address string 10000
+ip string 10000
+is_paypal null 46
+key_search null 29
+key_search string 15
+local_time string 10000
+option array 5448
+option object 2890
+order_id string 14
+order_id int 7
+order_id double 2
+price string 46
+product_id string 5460
+recommendation bool 2662
+recommendation_clicked_position int 52
+recommendation_clicked_position null 5
+recommendation_product_id string 64
+recommendation_product_id null 5
+recommendation_product_position string 6
+recommendation_product_position int 6
+referrer_url string 10000
+resolution string 10000
+show_recommendation string 8131
+show_recommendation null 1869
+store_id string 10000
+time_stamp int 10000
+user_agent string 10000
+user_id_db string 10000
+utm_medium bool 2634
+utm_medium string 28
+utm_source bool 2635
+utm_source string 27
+viewing_product_id string 440
+
+product ID coverage for one course event (uses the index on collection)
+events 187901 with product_id 187901

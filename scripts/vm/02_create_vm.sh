@@ -11,8 +11,13 @@ gcloud compute firewall-rules create "$NETWORK-iap-ssh" --project="$PROJECT" --n
   --direction=INGRESS --allow=tcp:22 --source-ranges=35.235.240.0/20
 # Read-only access to the raw bucket and nothing else.
 gcloud iam service-accounts create "$VM-sa" --project="$PROJECT" --display-name="Glamira MongoDB VM"
-gcloud storage buckets add-iam-policy-binding "gs://$RAW_BUCKET" \
-  --member="serviceAccount:$VM_SA" --role=roles/storage.objectViewer
+# A new service account can take up to a minute to become visible to other services.
+for attempt in $(seq 12); do
+  if gcloud storage buckets add-iam-policy-binding "gs://$RAW_BUCKET" \
+    --member="serviceAccount:$VM_SA" --role=roles/storage.objectViewer >/dev/null; then break; fi
+  if [[ "$attempt" == 12 ]]; then echo "Could not grant bucket access; VM not created." >&2; exit 1; fi
+  sleep 5
+done
 gcloud compute instances create "$VM" --project="$PROJECT" --zone="$ZONE" \
   --machine-type="${MACHINE_TYPE:-e2-standard-2}" --subnet="$NETWORK" \
   --image-family=debian-12 --image-project=debian-cloud \
