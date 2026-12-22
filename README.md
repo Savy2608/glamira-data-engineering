@@ -1,37 +1,46 @@
 # GLAMIRA E-commerce Data Engineering Pipeline
 
-A batch pipeline on Google Cloud that turns a 33.53 GB MongoDB BSON export (41.4 million e-commerce events) into a reconciled Bronze → Silver → Gold warehouse in BigQuery.
+A batch pipeline on Google Cloud that turns a 33.53 GB MongoDB BSON export (41.4 million e-commerce events) into a reconciled Bronze → Silver → Gold warehouse in BigQuery, with a Looker Studio dashboard on top.
 
-**Stack:** Python · PyArrow · PySpark 3.5 · Dataproc Serverless · Cloud Storage · BigQuery · SQL · pytest · GitHub Actions
+**Author:** Vy Ngo · **Data period:** April 1 – June 4, 2020 (UTC) · **Status:** batch `v1` completed; educational project, not a production service
 
-**Author:** Vy Ngo · **Data window:** 2020-04-01 to 2020-06-04 (UTC) · **Status:** batch `v1` completed; educational project, not a production service
+**Contents:** [Overview](#project-overview) · [Results](#key-results) · [Architecture](#end-to-end-data-architecture) · [Data model](#data-warehouse-and-dimensional-modeling) · [Data quality](#data-quality-and-validation) · [Dashboard](#analytics-dashboard) · [Setup](#setup-and-reproduction) · [Trade-offs](#engineering-decisions-and-trade-offs) · [Limitations](#known-limitations)
 
-## Results at a glance
+## Project Overview
+
+The source is a historical clickstream from GLAMIRA, an online jewelry retailer: page views, product configuration, cart activity and checkouts, stored as nested BSON documents. The pipeline profiles and pseudonymizes the data on a local machine, transforms it with PySpark on Dataproc Serverless, and serves dimensional tables and SQL views from BigQuery.
+
+## Business Problem and Objectives
+
+Raw event documents cannot answer routine questions about shopping behavior: they are large, nested, inconsistently formatted and contain personal identifiers. The project set out to:
+
+1. Make event volume, shopping stages, products and markets queryable in SQL.
+2. Keep raw personal identifiers out of the cloud.
+3. Account for every source event, and make data problems visible instead of hiding them.
+
+## Key Results
 
 | Metric | v1 result |
 |---|---:|
-| BSON source processed | 33.53 GB |
-| Events reconciled from source to Silver and Gold | 41,432,473 |
-| Unique valid IP keys looked up offline | 3,239,627 |
+| Processed events, reconciled from source to Silver and Gold | 41,432,473 |
+| Event types | 27 |
+| Unique valid IP mappings | 3,239,627 |
 | Events with a full geolocation match | 98.83% |
+| Cart item records | 822,438 |
 | Successful checkout events | 26,079 |
 | Distinct order keys | 26,031 |
-| Checkout item rows (`fact_sales`) | 35,065 |
+| Checkout item lines | 35,065 |
 | Distinct products in sales | 5,830 |
-| BigQuery Gold tables / SQL reporting views | 7 / 6 |
-| Automated tests (synthetic data, no cloud access) | 46 |
+| BigQuery Gold tables / SQL views | 7 / 6 |
 
-[Where these numbers come from](#evidence).
+These units are not interchangeable:
 
-## What this project demonstrates
+- An **event** is one logged action. One person can generate many, and this project does not report a user count.
+- A **checkout event** is one logged `checkout_success` action.
+- An **order key** is a pseudonymized order identifier, not a verified financial transaction.
+- An **item line** is one product line within a checkout event.
 
-- **Memory-bounded ingestion.** BSON documents are streamed directly out of the `tar.gz`; distinct IPs are tracked in on-disk SQLite. The full profiling pass covered 41.4M documents in under 10 minutes on one local machine.
-- **Privacy before upload.** User, device, IP and order identifiers are replaced locally with domain-separated HMAC-SHA256 keys. Raw user agents, URLs, search text, e-mail addresses and option labels never leave the machine.
-- **Joins that cannot silently multiply rows.** Lookup keys are checked for nulls and duplicates before each enrichment join, orphan rows are rejected, and row counts are compared after writing.
-- **Versioned runs.** Each run writes to its own prefix and refuses to start if that prefix exists. The quality report is written last and marks the run as complete.
-- **Metrics that state their limits.** Revenue is not reported, because price and currency semantics could not be verified.
-
-## Architecture
+## End-to-End Data Architecture
 
 ```mermaid
 flowchart LR
@@ -51,20 +60,41 @@ flowchart LR
         S --> SV["GCS Silver<br/>events, cart_items"]
         SV --> GD["GCS Gold<br/>2 facts, 5 dimensions,<br/>quality report"]
         GD --> BQ["BigQuery<br/>7 native tables"]
-        BQ --> V["6 SQL views<br/>for Looker Studio"]
+        BQ --> V["6 SQL views"]
+        V --> L["Looker Studio<br/>dashboard"]
     end
     E --> F
     M --> F
 ```
 
-| Layer | What happens |
-|---|---|
-| **Bronze** | Five pseudonymized Parquet inputs: events, IP geolocation, cart items, and two small tables of recovered price/currency text |
-| **Silver** | Events left-joined to geolocation and price text, so unmatched events are kept and labeled. Unix seconds become UTC timestamps; events are partitioned by date. Recognized price formats are parsed to `DECIMAL(20,2)` |
-| **Gold** | Two fact tables, five natural-key dimensions and a JSON quality report |
-| **Serving** | Native BigQuery tables and six views: KPIs, daily trend, customer behavior, shopping funnel, top products, top countries |
+## Technology Stack
 
-## Data model
+| Area | Tools |
+|---|---|
+| Local ingestion and preparation | Python, PyMongo (`bson`), PyArrow, SQLite, IP2Location |
+| Storage and processing | Google Cloud Storage, Dataproc Serverless, PySpark 3.5 |
+| Warehouse and reporting | BigQuery, SQL, Looker Studio |
+| Testing and CI | pytest, Ruff, ShellCheck, GitHub Actions |
+
+## Bronze, Silver and Gold Layers
+
+| Layer | Contents |
+|---|---|
+| **Bronze** | Five pseudonymized Parquet inputs: events, IP geolocation, cart items, and two small tables of recovered price and currency text |
+| **Silver** | Enriched events, partitioned by date, and enriched cart items. Timestamps are UTC; recognized price formats are parsed to `DECIMAL(20,2)`; unmatched rows are kept and labeled |
+| **Gold** | Two fact tables, five dimensions and a JSON quality report |
+
+## ETL Pipeline Design
+
+1. **Profile and geolocate.** BSON documents are streamed directly out of the `tar.gz` with bounded memory. Distinct IPs are held in on-disk SQLite and looked up in an offline database. The full pass covered 41.4M documents in under 10 minutes on one machine.
+2. **Stage and pseudonymize.** Records become typed Parquet. User, device, IP and order identifiers are replaced with domain-separated HMAC-SHA256 keys. Raw user agents, URLs, search text, e-mail addresses and option labels are dropped before upload.
+3. **Bronze to Silver.** Spark verifies input counts, checks that lookup keys are non-null and unique, then left-joins geolocation and price text.
+4. **Silver to Gold.** Checkout cart lines are joined to their checkout event to form `fact_sales`. All events are aggregated into `daily_events` and reconciled to the source total.
+5. **Publish.** The quality report is written last. The BigQuery load script checks it before creating a new dataset.
+
+Every run writes to its own prefix and refuses to start if that prefix already exists.
+
+## Data Warehouse and Dimensional Modeling
 
 ```mermaid
 erDiagram
@@ -106,9 +136,9 @@ erDiagram
 | `daily_events` | One row per date, event type, store and country |
 | `dim_date`, `dim_store`, `dim_product`, `dim_country`, `dim_event_type` | One row per observed natural key; the source has no product or store master data |
 
-Relationships are logical, not enforced by BigQuery, and some fact keys can be null. The two facts have different grains, so aggregate each one before combining them.
+This is a logical fact constellation. Relationships are not enforced by BigQuery, and some fact keys can be null. The two facts have different grains, so aggregate each one before combining them.
 
-## Data quality
+## Data Quality and Validation
 
 A failed gate stops the job. Outputs already written stay under that run's prefix without a completion report, and the BigQuery load script refuses to load them.
 
@@ -131,22 +161,67 @@ Conditions that are measured and labeled rather than hidden:
 
 These gates show that no event rows were lost or duplicated in aggregate. They do not prove that every source field is correct.
 
-## Findings
+### Where the numbers come from
 
-| Stage | Events | Ratio to previous stage |
-|---|---:|---:|
-| Product detail view | 10,944,427 | |
-| Add to cart | 187,901 | 1.72% |
-| Checkout | 88,540 | 47.12% |
-| Checkout success | 26,079 | 29.45% |
+- **Committed manifests** in [`docs/evidence/`](docs/evidence/) back the event, event-type, IP, geolocation, cart and checkout-line counts. They contain aggregates only.
+- **v1 run output and BigQuery results** are the source for distinct order keys, distinct products, rankings, price-parsing status and the Silver/Gold reconciliation. That output is summarized in the [technical report](docs/technical_report.docx); the raw logs are not published.
+- **Tests** use synthetic rows and check code behavior. They did not produce any metric above.
 
-- **These are ratios of event counts, not customer conversion rates.** Events are not yet linked into ordered sessions.
-- **Browsing dominates.** Listing pages, product pages and option selection account for 74.94% of all events.
-- **Germany (4,901), the United Kingdom (2,760) and France (1,800)** have the most distinct order keys. Country is derived from IP address, not shipping address.
-- **The last day is partial.** The data ends at 10:21 UTC on 2020-06-04, so that day's drop is not a trend.
-- **Open question:** there are 48 more checkout-success events than distinct order keys. This is recorded for investigation, not assumed to be duplication.
+## Analytics Dashboard
 
-## Engineering decisions
+![Looker Studio dashboard showing event totals, daily order trend, event volume by type, the shopping funnel by event count, and the top 10 products and countries by distinct orders](docs/images/dashboard.jpg)
+
+Static screenshot of the private Looker Studio dashboard, built on the six BigQuery views. "Distinct Orders" on the dashboard means distinct order keys. Funnel percentages there are relative to product detail views.
+
+## Business Insights
+
+| Stage | Events | Ratio to previous stage | Ratio to product views |
+|---|---:|---:|---:|
+| Product detail view | 10,944,427 | | 100% |
+| Add to cart | 187,901 | 1.72% | 1.72% |
+| Checkout | 88,540 | 47.12% | 0.81% |
+| Checkout success | 26,079 | 29.45% | 0.24% |
+
+These are ratios of **event counts, not user conversion rates**. Events are not linked into ordered sessions, and one person can view many products.
+
+| Observation | Hypothesis or question to test |
+|---|---|
+| Listing views, product views and option selections make up 74.94% of events | Shoppers may compare many products and configurations before acting. Session-level data is needed to separate interest from friction |
+| The largest drop in event volume is between product view and add to cart | Repeated views per shopper could explain much of it; measure per session before drawing UX conclusions |
+| Checkout-success events are 29.45% of checkout events | Repeated `checkout` events or real abandonment could both cause this |
+| Germany has the most distinct order keys (4,901), followed by the United Kingdom (2,760) and France (1,800) | Compare with traffic by country before treating this as market strength. Country is inferred from IP, not shipping address |
+| Product 103896 leads with 872 distinct order keys, ahead of 90736 with 651 | Catalog and campaign data would be needed to explain why |
+| Daily order keys are generally higher from late April through early June than in early April | Seasonality, promotions or tracking changes are possible causes; the data does not identify one |
+
+The drop on June 4 is not a trend: the data ends at 10:21 UTC that day.
+
+## Repository Structure
+
+```
+src/local_prep/    streaming profiling, Parquet staging, pseudonymization, price recovery
+src/spark/         Bronze → Silver → Gold PySpark job
+sql/               validation queries and the six reporting views
+scripts/gcp/       guarded upload, submit, load and dry-run scripts
+tests/             unit, local Spark and deployment-safeguard tests
+docs/              runbook, technical report, review notes, evidence and dashboard image
+config/            configuration template (placeholders only)
+```
+
+## Setup and Reproduction
+
+**Tests** need no source data or cloud account. Use Python 3.12 and Java 17, as in CI.
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+make install-dev
+make check    # Ruff, Bash syntax and 46 tests
+```
+
+The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, a small end-to-end Spark run, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
+
+**The full pipeline** requires the private source data and your own Google Cloud project; see the [runbook](docs/runbook.md). Billable steps stop unless `CONFIRM_COST=yes` is set. The published metrics cannot be reproduced without the source data.
+
+## Engineering Decisions and Trade-offs
 
 | Decision | Reason | Trade-off |
 |---|---|---|
@@ -156,46 +231,24 @@ These gates show that no event rows were lost or duplicated in aggregate. They d
 | Pin expected row counts to the v1 snapshot | Strong reconciliation for a fixed historical dataset | A recurring pipeline would need per-run manifests |
 | Refuse to overwrite a run | Published results stay reproducible | A failed run needs a new run ID |
 
-## Run the tests
+## Known Limitations
 
-No source data or cloud account is needed. Use Python 3.12 and Java 17 (the CI configuration).
+- **Revenue is not reported.** Prices are listed prices. Of 35,065 item lines, 9,315 have an ambiguous currency symbol and 1,130 have a missing or rejected currency. It is not verified whether a price is per unit or per line, and no FX conversion was applied.
+- **The funnel is event-based.** It does not follow individual users or sessions.
+- **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
+- **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
+- **The final day is incomplete**, ending at 10:21 UTC.
+- **This is a one-time batch.** Expected counts are pinned to the v1 snapshot, and there is no scheduling or monitoring.
 
-```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-make install-dev
-make check    # Ruff, Bash syntax and 46 tests
-```
-
-The tests cover BSON parsing, IP classification, price parsing, a small end-to-end Spark run on hand-written rows, and the deployment scripts' safeguards using stubbed `gcloud`, `bq` and `gh` commands. They do not contact Google Cloud.
-
-Full pipeline instructions are in the [runbook](docs/runbook.md). Cloud steps are billable and need an explicit `CONFIRM_COST=yes`.
-
-## Repository layout
-
-```
-src/local_prep/    streaming profiling, Parquet staging, pseudonymization, price recovery
-src/spark/         Bronze → Silver → Gold PySpark job
-sql/               validation queries and the six reporting views
-scripts/gcp/       guarded upload, submit, load and dry-run scripts
-tests/             unit, local Spark and deployment-safeguard tests
-docs/              runbook, technical report, review notes, aggregate evidence
-```
-
-## Evidence
-
-- **Committed manifests** in [`docs/evidence/`](docs/evidence/) back the event, event-type, IP, geolocation, cart and checkout-line counts. They contain aggregates only.
-- **v1 run output and BigQuery results** are the source for distinct order keys, distinct products, rankings, price-parsing status and the Silver/Gold reconciliation. That output is summarized in the [technical report](docs/technical_report.docx); the raw logs are not published.
-- **Tests** use synthetic rows and check code behavior. They did not produce any metric above.
-
-## Limitations and next steps
+## Future Improvements
 
 1. Build an ordered, session-level funnel.
-2. Resolve the 48-event gap by defining deduplication at the order grain.
-3. Confirm currency, unit-versus-line price and quantity semantics before calculating revenue.
-4. Add orchestration, incremental loads with late-arrival handling, monitoring and cost controls.
+2. Define deduplication rules at the order grain and resolve the 48-event gap.
+3. Confirm currency, price and quantity semantics before calculating revenue.
+4. Add orchestration, incremental loads with late-arrival handling, per-run manifests, monitoring and cost controls.
 5. Add product catalog and transaction sources.
 
-## Data handling
+## Data Handling
 
 The source data belongs to its provider and is not included, nor are the IP2Location database, HMAC key or real cloud configuration. Pseudonymized data is still linkable and is **not anonymous**; source event IDs are retained for joins, so the bucket, dataset and any dashboard stay private.
 

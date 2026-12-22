@@ -9,6 +9,8 @@ The reviews below were carried out with AI assistants (ChatGPT and Claude) at th
 - Compared the committed evidence with the original local manifests. Values match; two local file paths are omitted from the profile summary.
 - Recomputed the event, funnel, geolocation, cart and ambiguous-currency figures from that evidence. Order-key, product and ranking figures come from recorded BigQuery results and were not queried again.
 - Corrected the README: added the 6 invalid-IP events missing from the geolocation breakdown, stated that the last day ends at 10:21 UTC, and clarified that a failed run can leave files without a completion report.
+- Ran all nine validation queries and six view definitions against Gold tables built by the Spark job from the synthetic test fixture, transpiled from BigQuery SQL to DuckDB. All executed with the expected results. This checks the logic, not BigQuery execution.
+- Added a static dashboard screenshot. It contains aggregates only and has no embedded camera or location metadata.
 - Found no credentials, real project IDs, bucket names or raw records in the files or Git history.
 - Did not access Google Cloud or rerun the pipeline.
 

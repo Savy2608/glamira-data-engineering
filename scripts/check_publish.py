@@ -14,7 +14,7 @@ ALLOWED = re.compile(
     r"config/pipeline\.env\.example|src/(?:local_prep|spark)/glamira_[a-z_]+\.py|"
     r"scripts/(?:gcp/(?:0[1-5]_[a-z_]+|_common)\.sh|check_publish\.py)|"
     r"tests/[a-z_]+\.py|sql/0[12]_[a-z_]+\.sql|"
-    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|evidence/(?:cloud_manifest\.json|"
+    r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|images/dashboard\.jpg|evidence/(?:cloud_manifest\.json|"
     r"event_counts\.csv|money_manifest\.json|profile_summary\.json)))"
 )
 # Heuristic high-confidence checks; intentionally avoid printing matched values.
@@ -38,6 +38,11 @@ def inspect(data, name):
     if name.endswith(".docx"):
         with zipfile.ZipFile(io.BytesIO(data)) as doc:
             pieces = [doc.read(p) for p in doc.namelist() if p.endswith((".xml", ".rels"))]
+    elif name.endswith(".jpg"):
+        # Reviewed image: verify the file type and reject embedded camera/location metadata.
+        if not data.startswith(b"\xff\xd8\xff") or b"Exif\x00" in data:
+            raise ValueError(f"Unexpected image content or metadata: {name}")
+        pieces = [data]
     else:
         pieces = [data]
         if b"\x00" in data:
