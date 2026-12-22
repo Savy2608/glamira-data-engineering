@@ -1,13 +1,13 @@
 # Dashboard v2
 
-**Status:** the BigQuery views are live and match the values below. The private Looker Studio report has two pages: the copied v1 charts and a product enrichment page with the three charts below and source notes. The data behind the three charts was checked against the values below. How the bar charts look on screen has not been checked yet. `docs/images/dashboard.jpg` shows v1.
+**Status:** the BigQuery views are live and match the values below. The private Looker Studio report has two pages: the copied v1 charts and a product enrichment page with the three charts below and source notes. On 2026-12-22 the figures displayed in all three were compared with the BigQuery views and matched. `docs/images/dashboard.jpg` shows v1.
 
 The report is a copy, so the original v1 report stays available for comparison. The second page adds these charts:
 
 | Chart | Source view | Type | Dimension | Metric | Sort |
 |---|---|---|---|---|---|
-| Checkout lines by product category | `vw_sales_by_category` | Bar | `product_category` | `checkout_item_lines` | Metric, descending |
-| Top 10 products, named | `vw_top_products_named` | Bar | `product_label` | `orders_with_product` | Metric, descending |
+| Checkout lines by product category | `vw_sales_by_category` | Table with bars | `product_category` | `checkout_item_lines` | Metric, descending |
+| Top 10 products, named | `vw_top_products_named` | Table with bars | `product_label` | `orders_with_product` | Metric, descending |
 | Product information coverage | `vw_enrichment_coverage` | Table | `enrichment_level` | `sold_products`, `checkout_item_lines`, `pct_of_lines` | `checkout_item_lines`, descending |
 
 ## Expected values
