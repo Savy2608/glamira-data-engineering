@@ -122,3 +122,15 @@ def test_publish_requires_confirmation(cli):
     _, run = cli
     result, calls = run("./publish_to_github.sh")
     assert result.returncode == 2 and calls == []
+
+
+@pytest.mark.parametrize("rows, existing, loads", [(19557, False, 1), (19556, False, 0), (19557, True, 0)])
+def test_product_dimension_load_guards(cli, tmp_path, rows, existing, loads):
+    _, run = cli
+    (tmp_path / "dim_product_summary.json").write_text(json.dumps(
+        {"complete": True, "dim_product_rows": rows, "sales_lines_after_join": 35065}))
+    extra = {"EXISTING_DATASET": "1"} if existing else {}
+    result, calls = run("06_load_dim_product_v2.sh", CONFIRM_COST="yes", DIM_DIR=str(tmp_path), **extra)
+    writes = [c for c in calls if "mk" in c[1] or "load" in c[1]]
+    assert (result.returncode == 0) == bool(loads) and len(writes) == 2 * loads
+    assert not any("glamira_gold" in " ".join(c[1]) for c in writes)

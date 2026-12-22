@@ -76,6 +76,70 @@ To create the reporting views, replace `YOUR_PROJECT` and `glamira_gold` in [`sq
 | BigQuery load stops partway | Inspect the new dataset by hand; the script does not resume a partial load |
 | `event patch joins` or `cart patch joins` mismatch | Check that `glamira_cloud_ready` and `glamira_money_patch` were built from the same Parquet staging |
 
-## 4. Publishing safeguards
+## 4. Product enrichment (v2)
+
+Runs locally and does not change v1. Outputs contain no personal data, but keep them out of Git: the catalog belongs to GLAMIRA.
+
+```bash
+CATALOG=/private/path/glamira_product_catalog
+python src/product_catalog/extract_candidates.py --source "$SOURCE" --output "$CATALOG/extract"
+
+# Only with permission from the site. Trial first (20 products); review it before using --all.
+python src/product_catalog/crawl_products.py --candidates "$CATALOG/extract/url_candidates.csv" --output "$CATALOG/crawl"
+
+# Add --crawl "$CATALOG/crawl" when crawl results exist.
+python src/product_catalog/build_dim_product.py --cloud-ready "$LOCAL/glamira_cloud_ready" \
+  --extract "$CATALOG/extract" --output "$CATALOG/dim_product_v2"
+```
+
+- Rerun the crawler with the same `--output` to resume. Finished products are skipped and errors are retried.
+- Exit code 3 means the site denied access or sent a challenge. Stop and ask for permission; do not change the user agent or domain to get around it.
+- Expected from the extraction: 41,432,473 documents and 19,417 product IDs.
+
+To publish v2 (billable), run `CONFIRM_COST=yes DIM_DIR="$CATALOG/dim_product_v2" scripts/gcp/06_load_dim_product_v2.sh`. It creates a new dataset, `glamira_products_v2`. Then run [`sql/03_product_enrichment.sql`](../sql/03_product_enrichment.sql) one statement at a time.
+
+## 5. MongoDB VM (not yet run)
+
+The VM has its own network. The only inbound rule is SSH from Google's Identity-Aware Proxy range, and MongoDB listens on localhost with authentication on.
+
+**Estimated cost** (us-central1 list prices read on 2026-12-22; check before running):
+
+| Item | Price | One 8-hour session | Left for a month |
+|---|---|---:|---:|
+| `e2-standard-2` VM | $0.067 per hour | $0.54 | $48.92 if running; $0 if stopped |
+| External IPv4 | $0.005 per hour | $0.04 | $3.65 if running; $0 if stopped |
+| 100 GB balanced disk | about $0.10 per GB-month | $0.11 | $10.00, **even when stopped** |
+| Raw archive, 5.5 GB Standard storage | about $0.02 per GB-month | <$0.01 | $0.11 |
+| **Total** | | **about $0.70** | about $10.11 with the VM stopped |
+
+**Privacy:** the raw archive contains IP and e-mail addresses. Uploading it changes the v1 rule that raw identifiers stay on the local machine, so it needs a separate `CONFIRM_RAW_PII=yes`.
+
+On your computer:
+
+```bash
+cp config/vm.env.example config/vm.env    # git-ignored; fill in your own resources
+CONFIRM_COST=yes CONFIRM_RAW_PII=yes scripts/vm/01_upload_raw.sh
+CONFIRM_COST=yes scripts/vm/02_create_vm.sh
+gcloud compute ssh glamira-mongo --project=YOUR_PROJECT --zone=us-central1-a --tunnel-through-iap
+```
+
+On the VM:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/Savy2608/glamira-data-engineering.git && cd glamira-data-engineering
+scripts/vm/03_install_mongodb.sh
+RAW_BUCKET=raw_your-unique-suffix scripts/vm/04_import_bson.sh
+source ~/.glamira_mongo.env
+mongosh "$MONGO_URI" --quiet --file src/mongodb/explore.js | tee ~/explore_output.txt
+python3 -m venv ~/venv && ~/venv/bin/pip install -r requirements-local.txt
+~/venv/bin/python src/mongodb/process_ip_locations.py --bin ~/IP-COUNTRY-REGION-CITY.BIN --output ~/ip_locations.csv
+```
+
+Copy the IP2Location file to the VM first with `gcloud compute scp --tunnel-through-iap`. Expect 41,432,473 documents and 3,239,627 unique valid IPs.
+
+When finished, save the command output as evidence and run `scripts/vm/05_stop_vm.sh`. The VM also stops itself after `MAX_RUN` (12 hours by default). Delete the VM to end disk charges.
+
+## 6. Publishing safeguards
 
 `scripts/check_publish.py` checks every committed file version against an allowlist and a few high-confidence secret patterns. It supplements, but does not replace, manual review. `publish_to_github.sh` was written to create a new private repository and refuses to run when a remote already exists.

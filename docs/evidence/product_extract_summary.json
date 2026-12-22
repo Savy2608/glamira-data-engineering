@@ -1,0 +1,25 @@
+{
+  "complete": true,
+  "documents_scanned": 41432473,
+  "distinct_product_ids": 19417,
+  "products_with_page_url": 19084,
+  "products_with_english_slug": 18650,
+  "distinct_product_page_pairs": 462075,
+  "url_candidates_written": 91283,
+  "events_with_product_id": {
+    "view_product_detail": 10944427,
+    "select_product_option_quality": 2231825,
+    "product_detail_recommendation_visible": 1302362,
+    "select_product_option": 8844342,
+    "product_detail_recommendation_noticed": 490780,
+    "add_to_cart_action": 187901,
+    "product_view_all_recommend_clicked": 16682
+  },
+  "counts": {
+    "id_from_product_id": 22208495,
+    "id_from_viewing_product_id": 1809824,
+    "url_not_product_page": 376770,
+    "url_missing": 361
+  },
+  "seconds": 60.15
+}

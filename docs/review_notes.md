@@ -2,6 +2,16 @@
 
 The reviews below were carried out with AI assistants (ChatGPT and Claude) at the author's request. They are not a third-party human audit.
 
+## Course completion work (2026-12-22)
+
+- Compared the project with the course brief and recorded every gap in the [requirement check](project5_requirements.md).
+- Added product extraction, a crawler, `dim_product` v2, a data dictionary, and MongoDB VM scripts. The v1 ETL, SQL and outputs are unchanged.
+- Extraction totals for all seven event types equal the v1 event counts. The v2 key count (19,557) equals the v1 BigQuery table.
+- Ran the v2 SQL in DuckDB against the local dimension and the 35,065 v1 checkout lines. It was not run in BigQuery.
+- 95 tests pass: the 46 earlier tests and 49 new ones. They use synthetic data and no network.
+- The VM and MongoDB scripts were linted and partly tested with stubs. They have not run on a real VM.
+- Six distinct product pages were requested during crawler development, some more than once, plus robots.txt files, one sitemap request and one request to the class URL pattern. Collection stopped at the first bot challenge.
+
 ## Final pre-publication review (2026-12-22)
 
 - Reran the 46 tests locally with Python 3.12, PySpark 3.5.10 and Java 19: all passed. Ruff, ShellCheck, actionlint and Bash 3.2 syntax checks were clean.
