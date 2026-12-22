@@ -21,11 +21,11 @@ if [[ "$(gh api user --jq .login | tr '[:upper:]' '[:lower:]')" != "$(printf '%s
   echo "Logged-in GitHub account does not match OWNER." >&2; exit 1
 fi
 gh repo create "$OWNER/$REPO" --private \
-  --description "GCP batch pipeline for 41.4M e-commerce events: BSON, GCS, PySpark, BigQuery and Looker Studio" \
+  --description "Batch data pipeline for 41.4M e-commerce events: BSON to BigQuery with PySpark, Dataproc Serverless and data-quality gates" \
   --source . --remote origin
 if [[ "$(gh repo view "$OWNER/$REPO" --json visibility --jq .visibility)" != PRIVATE ]]; then
   echo "Repository visibility is not PRIVATE. Refusing to push." >&2; exit 1
 fi
 git push -u origin main
-gh repo edit "$OWNER/$REPO" --add-topic data-engineering,gcp,pyspark,bigquery,dataproc,etl,medallion-architecture,looker-studio
+gh repo edit "$OWNER/$REPO" --add-topic data-engineering,data-pipeline,etl,python,pyspark,google-cloud,bigquery,dataproc,medallion-architecture,data-quality,data-modeling,sql
 echo "Done: https://github.com/$OWNER/$REPO (private)"

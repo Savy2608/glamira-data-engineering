@@ -1,6 +1,22 @@
-# Independent portfolio review
+# Portfolio review notes
 
-## Scope and test results
+The reviews below were carried out with AI assistants (ChatGPT and Claude) at the author's request. They are not a third-party human audit.
+
+## Final pre-publication review (2026-12-22)
+
+- Reran the 46 tests locally with Python 3.12, PySpark 3.5.10 and Java 19: all passed. Ruff, ShellCheck, actionlint and Bash 3.2 syntax checks were clean.
+- Compared the code with the author's original v1 files. The Spark job differs in one line: the default bucket name was removed and `--base` is now required. In local preparation, `assert` statements were replaced with explicit errors. No transformation logic changed.
+- Compared the committed evidence with the original local manifests. Values match; two local file paths are omitted from the profile summary.
+- Recomputed the event, funnel, geolocation, cart and ambiguous-currency figures from that evidence. Order-key, product and ranking figures come from recorded BigQuery results and were not queried again.
+- Corrected the README: added the 6 invalid-IP events missing from the geolocation breakdown, stated that the last day ends at 10:21 UTC, and clarified that a failed run can leave files without a completion report.
+- Ran all nine validation queries and six view definitions against Gold tables built by the Spark job from the synthetic test fixture, transpiled from BigQuery SQL to DuckDB. All executed with the expected results. This checks the logic, not BigQuery execution.
+- Added a static dashboard screenshot. It contains aggregates only and has no embedded camera or location metadata.
+- Found no credentials, real project IDs, bucket names or raw records in the files or Git history.
+- Did not access Google Cloud or rerun the pipeline.
+
+The sections below record the earlier review and describe the repository as it was then.
+
+## Earlier review: scope and test results
 
 - Inspected the supplied repository, Git history, code, SQL, deployment scripts, aggregate evidence, and the Office report's XML and relationships.
 - The supplied 30 tests passed independently. After adding 16 tests, `make check` passed: **46 tests**, Ruff, and Bash syntax checks. Tested locally with Python 3.12, PySpark 3.5.10 and Java 21. CI is configured for Java 17; the hosted workflow has not been run.
