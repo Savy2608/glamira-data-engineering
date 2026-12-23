@@ -164,5 +164,263 @@
     "unmatched_sales_lines": 0,
     "sales_lines_with_archived_product": 20510,
     "sold_products_with_archived_product": 3336
+  },
+  "dashboard_views_v3": {
+    "sales_lines_kept": 35065,
+    "priced_ranking_equals_v2": true,
+    "item_types_equal_v2": true,
+    "vw_top_priced_items": [
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 657,
+        "information_source": "common_crawl",
+        "orders_with_product": 651,
+        "product_category": "ring",
+        "product_id": "90736",
+        "product_label": "GLAMIRA Ring Gratia",
+        "sku": "R15"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 373,
+        "information_source": "common_crawl",
+        "orders_with_product": 353,
+        "product_category": "ring",
+        "product_id": "94244",
+        "product_label": "Men's Ring Classic 4mm",
+        "sku": "GWD21140-MEN"
+      },
+      {
+        "category_source": "none",
+        "checkout_item_lines": 297,
+        "information_source": "historical_url",
+        "orders_with_product": 282,
+        "product_category": "unknown",
+        "product_id": "97507",
+        "product_label": "quotation",
+        "sku": null
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 281,
+        "information_source": "common_crawl",
+        "orders_with_product": 281,
+        "product_category": "ring",
+        "product_id": "98267",
+        "product_label": "GLAMIRA Ring Linderoth",
+        "sku": "Linderoth"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 241,
+        "information_source": "common_crawl",
+        "orders_with_product": 240,
+        "product_category": "ring",
+        "product_id": "90940",
+        "product_label": "GLAMIRA Ring Bridal Rise 0.5crt",
+        "sku": "D32258-1-05"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 210,
+        "information_source": "common_crawl",
+        "orders_with_product": 209,
+        "product_category": "necklace / pendant",
+        "product_id": "92485",
+        "product_label": "GLAMIRA Pendant Elsie",
+        "sku": "Pendant-18"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 190,
+        "information_source": "common_crawl",
+        "orders_with_product": 190,
+        "product_category": "ring",
+        "product_id": "96442",
+        "product_label": "GLAMIRA Ring Empire",
+        "sku": "EMPIRE"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 190,
+        "information_source": "common_crawl",
+        "orders_with_product": 188,
+        "product_category": "ring",
+        "product_id": "92790",
+        "product_label": "Classic Choice 3 mm",
+        "sku": "GWD12680"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 183,
+        "information_source": "common_crawl",
+        "orders_with_product": 183,
+        "product_category": "ring",
+        "product_id": "103324",
+        "product_label": "GLAMIRA Ring Zanyria",
+        "sku": "Zanyria"
+      },
+      {
+        "category_source": "common_crawl",
+        "checkout_item_lines": 148,
+        "information_source": "common_crawl",
+        "orders_with_product": 148,
+        "product_category": "ring",
+        "product_id": "99316",
+        "product_label": "Sense Muse 4 mm",
+        "sku": "GWD-M1038"
+      }
+    ],
+    "vw_sales_by_category": [
+      {
+        "checkout_item_lines": 19703,
+        "distinct_products": 3532,
+        "lines_from_common_crawl": 14315,
+        "lines_from_historical_url": 5388,
+        "lines_without_source": 0,
+        "orders_with_category": 17559,
+        "pct_of_lines": 56.19,
+        "product_category": "ring"
+      },
+      {
+        "checkout_item_lines": 7881,
+        "distinct_products": 628,
+        "lines_from_common_crawl": 0,
+        "lines_from_historical_url": 0,
+        "lines_without_source": 7881,
+        "orders_with_category": 7302,
+        "pct_of_lines": 22.48,
+        "product_category": "unknown"
+      },
+      {
+        "checkout_item_lines": 3390,
+        "distinct_products": 804,
+        "lines_from_common_crawl": 3070,
+        "lines_from_historical_url": 320,
+        "lines_without_source": 0,
+        "orders_with_category": 3301,
+        "pct_of_lines": 9.67,
+        "product_category": "necklace / pendant"
+      },
+      {
+        "checkout_item_lines": 2166,
+        "distinct_products": 539,
+        "lines_from_common_crawl": 1953,
+        "lines_from_historical_url": 213,
+        "lines_without_source": 0,
+        "orders_with_category": 2071,
+        "pct_of_lines": 6.18,
+        "product_category": "earring"
+      },
+      {
+        "checkout_item_lines": 888,
+        "distinct_products": 1,
+        "lines_from_common_crawl": 0,
+        "lines_from_historical_url": 0,
+        "lines_without_source": 888,
+        "orders_with_category": 872,
+        "pct_of_lines": 2.53,
+        "product_category": "shipping label fee"
+      },
+      {
+        "checkout_item_lines": 643,
+        "distinct_products": 189,
+        "lines_from_common_crawl": 622,
+        "lines_from_historical_url": 21,
+        "lines_without_source": 0,
+        "orders_with_category": 632,
+        "pct_of_lines": 1.83,
+        "product_category": "bracelet"
+      },
+      {
+        "checkout_item_lines": 191,
+        "distinct_products": 33,
+        "lines_from_common_crawl": 191,
+        "lines_from_historical_url": 0,
+        "lines_without_source": 0,
+        "orders_with_category": 180,
+        "pct_of_lines": 0.54,
+        "product_category": "nose pin"
+      },
+      {
+        "checkout_item_lines": 104,
+        "distinct_products": 43,
+        "lines_from_common_crawl": 19,
+        "lines_from_historical_url": 85,
+        "lines_without_source": 0,
+        "orders_with_category": 102,
+        "pct_of_lines": 0.3,
+        "product_category": "anklet"
+      },
+      {
+        "checkout_item_lines": 58,
+        "distinct_products": 37,
+        "lines_from_common_crawl": 57,
+        "lines_from_historical_url": 1,
+        "lines_without_source": 0,
+        "orders_with_category": 58,
+        "pct_of_lines": 0.17,
+        "product_category": "cufflink"
+      },
+      {
+        "checkout_item_lines": 19,
+        "distinct_products": 14,
+        "lines_from_common_crawl": 16,
+        "lines_from_historical_url": 3,
+        "lines_without_source": 0,
+        "orders_with_category": 19,
+        "pct_of_lines": 0.05,
+        "product_category": "brooch"
+      },
+      {
+        "checkout_item_lines": 11,
+        "distinct_products": 2,
+        "lines_from_common_crawl": 0,
+        "lines_from_historical_url": 0,
+        "lines_without_source": 11,
+        "orders_with_category": 11,
+        "pct_of_lines": 0.03,
+        "product_category": "voucher"
+      },
+      {
+        "checkout_item_lines": 11,
+        "distinct_products": 8,
+        "lines_from_common_crawl": 0,
+        "lines_from_historical_url": 11,
+        "lines_without_source": 0,
+        "orders_with_category": 11,
+        "pct_of_lines": 0.03,
+        "product_category": "chain"
+      }
+    ],
+    "vw_product_information_coverage": [
+      {
+        "checkout_item_lines": 20510,
+        "information_source": "common_crawl",
+        "lines_with_category": 20454,
+        "lines_with_image_url": 20510,
+        "lines_with_sku": 20510,
+        "pct_of_lines": 58.49,
+        "sold_products": 3336
+      },
+      {
+        "checkout_item_lines": 8543,
+        "information_source": "historical_url",
+        "lines_with_category": 5831,
+        "lines_with_image_url": 0,
+        "lines_with_sku": 0,
+        "pct_of_lines": 24.36,
+        "sold_products": 2392
+      },
+      {
+        "checkout_item_lines": 6012,
+        "information_source": "id_only",
+        "lines_with_category": 0,
+        "lines_with_image_url": 0,
+        "lines_with_sku": 0,
+        "pct_of_lines": 17.15,
+        "sold_products": 102
+      }
+    ]
   }
 }

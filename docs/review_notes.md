@@ -13,7 +13,8 @@ The reviews below were carried out with AI assistants (ChatGPT and Claude) at th
 - Replaced the v1 screenshot with three screenshots of the current dashboard. They show aggregates only, no account or project names, and no metadata except capture timestamps. Their printed figures match BigQuery.
 - Loaded the enriched dimension into a new dataset, `glamira_products_v3`. All 19,557 rows match the local file, the sales join keeps 35,065 lines, and v1 and v2 did not change.
 - Added `collect_archive.py`, which read 8,435 product pages from Common Crawl. Two runs stopped on unhandled cases (an index key longer than one read, and a connection cut mid-response); both are fixed and tested, and the checkpoint kept earlier results.
-- 125 tests pass: the 46 earlier tests and 79 new ones. They use synthetic data and no network.
+- Added five views in `glamira_products_v3` after review. A new test found that the coverage view could split one source into two rows; it was fixed before the views were created. The live views keep all 35,065 lines, and the item types and priced ranking equal v2.
+- 140 tests pass: the 46 earlier tests and 94 new ones. They use synthetic data and no network.
 - Ran the VM and MongoDB scripts on a real VM. One fix was needed: granting bucket access now waits until the new service account is visible. All seven comparisons with v1 passed.
 - Six distinct product pages were requested during crawler development, some more than once, plus robots.txt files, two sitemap requests and one request to the class URL pattern. Collection stopped at the first bot challenge.
 

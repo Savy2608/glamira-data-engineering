@@ -166,7 +166,18 @@ This table is `glamira_products_v3.dim_product` in BigQuery. The dashboard uses 
 | `zero_price_item` | At least one parsed price, and all of them are 0. Not evidence that the item is, or is not, merchandise |
 | `unknown_price` | No parsed price on any line |
 
-The view also counts `priced_lines`, `zero_price_lines` and `unparsed_price_lines` for each product.
+The view also counts `priced_lines`, `zero_price_lines` and `unparsed_price_lines` for each product. The v3 view of the same name uses the same rules.
+
+**Source columns in the v3 views** (`vw_product_attributes`, one row per `product_id`):
+
+| Column | Definition |
+|---|---|
+| `product_label` | Archived page name, else the 2020 page name, else `ID` and the product ID |
+| `information_source` | `common_crawl` (archived page that states this product ID), `historical_url` or `id_only` |
+| `product_category` | Product type from the archived category, else from the 2020 page name, else `unknown`. Pendants and necklaces are one group, because GLAMIRA lists pendants under necklaces |
+| `category_source` | `common_crawl`, `historical_url` or `none`. It can differ from `information_source` when the archived category names no product type |
+
+Where both sources give a product type, they agree for 99.98% of English pages (4,373 of 4,374) and 99.6% of pages in other languages, measured before one misleading category word ("Wristband new") was removed from the rules. Most other differences are wedding rings with "Chain" in their name, which the archived category corrects.
 
 `*_2020` columns describe what the events recorded in 2020. `archived_*` columns describe the page on `archived_captured_at_utc`, between November 2019 and December 2020. `current_*` columns would describe the website on the collection date and must not be read as 2020 prices or availability.
 

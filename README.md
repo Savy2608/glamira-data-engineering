@@ -85,7 +85,7 @@ flowchart TB
     E -->|"v1 product keys"| K
     K --> BQ2["BigQuery v2 dataset<br/>1 table, 7 views"]
     BQ2 --> L
-    K --> BQ3["BigQuery v3 dataset<br/>dim_product with archive columns"]
+    K --> BQ3["BigQuery v3 dataset<br/>1 table, 5 views"]
 ```
 
 Solid lines have run. Dashed lines are implemented and tested, but the full website crawl has not run. The dashboard uses the v2 dataset; v3 holds the archive columns.
@@ -131,7 +131,7 @@ The v1 product dimension holds IDs only. Version 2 adds attributes without chang
 4. **Crawl (not run in full).** A separate crawler for the live website checks robots.txt, limits its rate, backs off and resumes.
 5. **Verify.** Both collectors accept a page only if the page itself states the product ID. The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
 
-A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. The enriched dimension is loaded in BigQuery as `glamira_products_v3`, and every row matches the local build. The dashboard still uses `glamira_products_v2`, an earlier build that read English storefronts only (18,632 names). The v1 dataset is unchanged. Details are in the [requirement check](docs/project5_requirements.md).
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. The enriched dimension is loaded in BigQuery as `glamira_products_v3`, and every row matches the local build. Five views in v3 ([SQL](sql/04_dashboard_views_v3.sql)) prefer archived product facts, fall back to the 2020 page name, and state the source of each value. With them, checkout lines of unknown category drop from 11,904 to 7,881 (of 35,065), and 6,001 of those belong to zero-price items. The screenshots below still use `glamira_products_v2`, an earlier build that read English storefronts only (18,632 names). The v1 dataset is unchanged. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 
@@ -250,7 +250,7 @@ How to read it:
 - **The product ranking** uses `vw_top_priced_items`: products with a listed price above 0 on at least one line. Fees, vouchers and zero-price items are excluded.
 - **`quotation`** (product 97507) may be a custom quote. Its catalog status is not verified, so it is kept and noted.
 - **`unknown`** category means the 2020 page name was missing or did not name exactly one product type.
-- **Name coverage** reflects the product table loaded in BigQuery, not the newer local build.
+- **Categories and name coverage** reflect the v2 dataset. The v3 views have better coverage but are not in these screenshots.
 
 ## Business Insights
 
@@ -282,7 +282,7 @@ src/local_prep/    streaming profiling, Parquet staging, pseudonymization, price
 src/spark/         Bronze → Silver → Gold PySpark job
 src/product_catalog/ product extraction, archive collector, crawler and dim_product
 src/mongodb/       IP geolocation, exploration and quality checks in MongoDB
-sql/               validation queries, six reporting views and v2 product checks
+sql/               validation queries, reporting views (v1) and product views (v2, v3)
 scripts/gcp/       guarded upload, submit, load and dry-run scripts
 scripts/vm/        guarded raw upload and private MongoDB VM setup
 tests/             unit, local Spark and deployment-safeguard tests
@@ -297,7 +297,7 @@ config/            configuration templates (placeholders only)
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
-make check    # Ruff, Bash syntax and 125 tests
+make check    # Ruff, Bash syntax and 140 tests
 ```
 
 The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, archive lookup and parsing, crawler retry, checkpoint and access rules, the product dimension, the reporting views (run in DuckDB), a small end-to-end Spark run, the publish check, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.

@@ -23,7 +23,32 @@ These four views were added on 2026-12-22 in `glamira_products_v2`. The dashboar
 
 Eight of the ten rows in `vw_top_merchandise` are `zero_price_item`, so show `item_type` as a column or color. Product 97507 in `vw_top_priced_items` has the page name `quotation`: it may be a custom quote. It is kept in the ranking and noted on the dashboard, because its catalog status is not verified.
 
-## Expected values
+## Version 3 views
+
+Created on 2026-12-23 in `glamira_products_v3`. Use them instead of the v2 views of the same purpose.
+
+| Chart | View | Dimension | Metric | Also show |
+|---|---|---|---|---|
+| Top 10 priced items | `vw_top_priced_items` | `product_label` | `orders_with_product` | `information_source`, `sku` |
+| Checkout lines by category | `vw_sales_by_category` | `product_category` | `checkout_item_lines` | `lines_from_common_crawl`, `lines_from_historical_url`, `lines_without_source` |
+| Product information coverage | `vw_product_information_coverage` | `information_source` | `checkout_item_lines` | `sold_products`, `pct_of_lines`, `lines_with_category`, `lines_with_sku` |
+
+`vw_product_attributes` and `vw_product_item_type` support these three and can be used for drill-down.
+
+| Check | Expected |
+|---|---:|
+| Total lines in `vw_sales_by_category` and in `vw_product_information_coverage` | 35,065 |
+| Ring / necklace or pendant / earring / bracelet lines | 19,703 / 3,390 / 2,166 / 643 |
+| Unknown category lines | 7,881 (6,001 zero-price, 1,880 priced) |
+| Shipping-label fee / voucher lines, shown as their own rows | 888 / 11 |
+| Lines by source: `common_crawl` / `historical_url` / `id_only` | 20,510 (58.49%) / 8,543 (24.36%) / 6,012 (17.15%) |
+| First and tenth priced item | GLAMIRA Ring Gratia, 651 / Sense Muse 4 mm, 148 |
+
+- The priced ranking has the same products, order and counts as v2; only the labels change. Nine of the ten have archived names and SKUs. Product 97507 (`quotation`) has only its 2020 page name.
+- Labels can be in another language when no English page was archived. `page_language` in `vw_product_attributes` shows it.
+- `image_url` shows one configuration and may no longer load. The images belong to GLAMIRA.
+
+## Expected values (v2)
 
 Confirmed in BigQuery on 2026-12-22 and in DuckDB on the local files. Compare the charts with them.
 
