@@ -2,11 +2,12 @@
 
 A PySpark batch pipeline on Google Cloud that turns **41.4 million events** from a MongoDB export into BigQuery tables and a Looker Studio dashboard.
 
-**Stack:** Python · PySpark · Dataproc Serverless · Cloud Storage · BigQuery · MongoDB · Looker Studio · GitHub Actions
+**Stack:** Python · PySpark · Dataproc · Cloud Storage · BigQuery · MongoDB · Looker Studio · GitHub Actions
 
 ## Architecture
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 25, "rankSpacing": 28}}}%%
 flowchart LR
     A["MongoDB export<br/>33.53 GB"] --> B["Local Python<br/>geolocate,<br/>pseudonymize"]
     B --> C["Bronze<br/>Parquet on GCS"]
@@ -17,6 +18,7 @@ flowchart LR
     A -- "product IDs,<br/>page names" --> Q["Enriched<br/>dim_product"]
     W["Common Crawl<br/>product pages"] --> Q
     Q --> F
+    G ~~~ space[" "]
 
     classDef source fill:#e2e8f0,stroke:#64748b,color:#0f172a
     classDef process fill:#dbeafe,stroke:#2563eb,color:#0f172a
@@ -26,9 +28,10 @@ flowchart LR
     class B,D,Q process
     class C,E storage
     class F,G serving
+    style space fill:none,stroke:none
 ```
 
-| Events reconciled | Distinct order keys | Checkout lines | Products at checkout |
+| Events | Order keys | Checkout lines | Products |
 | :---: | :---: | :---: | :---: |
 | **41,432,473** | **26,031** | **35,065** | **5,830** |
 
