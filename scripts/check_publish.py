@@ -17,7 +17,7 @@ ALLOWED = re.compile(
     r"scripts/(?:gcp/(?:0[1-6]_[a-z_0-9]+|_common)\.sh|check_publish\.py)|"
     r"tests/[a-z_]+\.py|sql/0[1-3]_[a-z_]+\.sql|"
     r"docs/(?:technical_report\.docx|review_notes\.md|runbook\.md|data_dictionary\.md|project5_requirements\.md|dashboard_v2\.md|images/(?:dashboard\.jpg|01_executive_overview\.png|02_product_analytics\.png|03_geographic_analytics\.png)|evidence/(?:bigquery_verification\.json|cloud_manifest\.json|"
-    r"event_counts\.csv|money_manifest\.json|profile_summary\.json|product_extract_summary\.json|dim_product_summary\.json|mongodb_summary\.json|mongodb_explore\.txt)))"
+    r"event_counts\.csv|money_manifest\.json|profile_summary\.json|product_extract_summary\.json|dim_product_summary\.json|product_archive_summary\.json|mongodb_summary\.json|mongodb_explore\.txt)))"
 )
 # Heuristic high-confidence checks; intentionally avoid printing matched values.
 PATTERNS = {

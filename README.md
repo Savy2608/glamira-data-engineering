@@ -33,7 +33,8 @@ Raw event documents cannot answer routine questions about shopping behavior: the
 | Distinct products in sales | 5,830 |
 | BigQuery Gold tables / SQL views | 7 / 6 |
 | Distinct product IDs found in seven product event types (v2) | 19,417 |
-| Products given a 2020 page name in `dim_product` v2 | 19,031 of 19,557 |
+| Products given a 2020 page name in `dim_product` | 19,031 of 19,557 |
+| Products with SKU and image URL from archived pages (8,412 also have a category) | 8,435 of 19,557 |
 | Order keys with more than shipping-label fees or vouchers | 25,152 of 26,031 |
 
 These units are not interchangeable:
@@ -75,6 +76,8 @@ flowchart TB
     A --> RB
     subgraph V2["Product enrichment v2"]
         X["Extract product IDs + page URLs<br/>extract_candidates.py"] --> K["dim_product v2<br/>build_dim_product.py"]
+        X --> AR["Read archived product pages<br/>collect_archive.py (Common Crawl)"]
+        AR --> K
         X -.->|"needs site permission"| W["Crawl product pages<br/>crawl_products.py"]
         W -.-> K
     end
@@ -84,7 +87,7 @@ flowchart TB
     BQ2 --> L
 ```
 
-Solid lines have run. Dashed lines are implemented and tested, but the full crawl has not run.
+Solid lines have run. Dashed lines are implemented and tested, but the full website crawl has not run. The table in BigQuery is an earlier build without the archive columns.
 
 ## Technology Stack
 
@@ -123,10 +126,11 @@ The v1 product dimension holds IDs only. Version 2 adds attributes without chang
 
 1. **Extract.** All 41.4M raw events are rescanned in parallel (about one minute on a laptop) to find every product ID and the product pages it was seen on. Query strings are dropped.
 2. **Derive.** The page name recorded in 2020 gives 19,031 products (97.3%) a readable name, and 14,119 a product category. English storefronts are preferred, then any other storefront. Ambiguous names are left empty.
-3. **Crawl.** A resumable crawler reads current product data, with robots.txt checks, rate limiting, exponential backoff and a SQLite checkpoint. It accepts a page only if the page states the same product ID.
-4. **Verify.** The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
+3. **Collect.** `collect_archive.py` reads GLAMIRA product pages that Common Crawl, a public web archive, captured around the event period. It finds pages with a binary search over the archive's index files and reads only the byte ranges it needs. It covers 8,435 of 19,557 products (43.1%) and 3,336 of the 5,830 sold products (57.2%), with name, SKU and image URL; 23 of them have no category. Sold products come first, and a SQLite checkpoint makes runs resumable.
+4. **Crawl (not run in full).** A separate crawler for the live website checks robots.txt, limits its rate, backs off and resumes.
+5. **Verify.** Both collectors accept a page only if the page itself states the product ID. The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
 
-A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so website attributes stay empty until access is authorized. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. The loaded table is the earlier build, which read English storefronts only (18,632 names); the current build has not been loaded. Details are in the [requirement check](docs/project5_requirements.md).
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. The loaded table is the earlier build, which read English storefronts only (18,632 names); the current build, with the archive columns, has not been loaded. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 
@@ -275,7 +279,7 @@ The drop on June 4 is not a trend: the data ends at 10:21 UTC that day.
 ```
 src/local_prep/    streaming profiling, Parquet staging, pseudonymization, price recovery
 src/spark/         Bronze → Silver → Gold PySpark job
-src/product_catalog/ product extraction, crawler and dim_product v2
+src/product_catalog/ product extraction, archive collector, crawler and dim_product
 src/mongodb/       IP geolocation, exploration and quality checks in MongoDB
 sql/               validation queries, six reporting views and v2 product checks
 scripts/gcp/       guarded upload, submit, load and dry-run scripts
@@ -292,10 +296,10 @@ config/            configuration templates (placeholders only)
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
-make check    # Ruff, Bash syntax and 113 tests
+make check    # Ruff, Bash syntax and 125 tests
 ```
 
-The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, crawler retry, checkpoint and access rules, the product dimension, the reporting views (run in DuckDB), a small end-to-end Spark run, the publish check, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
+The tests use hand-written synthetic rows. They cover BSON parsing, IP classification, price parsing, product extraction, archive lookup and parsing, crawler retry, checkpoint and access rules, the product dimension, the reporting views (run in DuckDB), a small end-to-end Spark run, the publish check, and the deployment safeguards with stubbed `gcloud`, `bq` and `gh` commands.
 
 **The full pipeline** requires the private source data and your own Google Cloud project; see the [runbook](docs/runbook.md). Billable steps stop unless `CONFIRM_COST=yes` is set. The published metrics cannot be reproduced without the source data.
 
@@ -316,7 +320,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 - **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
 - **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
 - **The v1 product ranking includes fees.** `vw_top_products` ranks all checkout lines. The dashboard uses the v2 view of priced items instead, but what the zero-price items are is still unknown.
-- **Product data is partial.** Version 2 has page names and categories from 2020 URLs, but no website attributes yet.
+- **Product data is partial.** SKU and image exist for 43.1% of products, because the archive does not hold every page. Captures run from November 2019 to December 2020, and 24% fall inside the event period. Of those, 71.6% come from English pages; other names and categories are in the storefront's language. There are no current website attributes.
 - **Raw data is stored in one restricted place in the cloud.** The course's MongoDB step required uploading the raw archive, which contains IP and e-mail addresses, to a private bucket and VM. Both should be deleted when no longer needed.
 - **The final day is incomplete**, ending at 10:21 UTC.
 - **This is a one-time batch.** Expected counts are pinned to the v1 snapshot, and there is no scheduling or monitoring.
@@ -327,7 +331,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 2. Define deduplication rules at the order grain and resolve the 48-event gap.
 3. Confirm currency, price and quantity semantics before calculating revenue.
 4. Add orchestration, incremental loads with late-arrival handling, per-run manifests, monitoring and cost controls.
-5. Complete product collection through an authorized source, and add transaction data.
+5. Fill the remaining product attributes through an authorized source, and add transaction data.
 
 ## Data Handling
 
