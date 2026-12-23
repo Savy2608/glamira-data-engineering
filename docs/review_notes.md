@@ -11,6 +11,7 @@ The reviews below were carried out with AI assistants (ChatGPT and Claude) at th
 - Recomputed all nine reporting views from their base tables in BigQuery; all matched. `sql/02_dashboard_views.sql` had contained templates with extra columns and now holds the live definitions.
 - Found that the top-ranked product is a shipping-label fee and corrected that insight. After review feedback, zero-price items are labeled separately instead of being called non-merchandise, products without any parsed price are `unknown_price`, and four views were added. No existing table or view changed.
 - Replaced the v1 screenshot with three screenshots of the current dashboard. They show aggregates only, no account or project names, and no metadata except capture timestamps. Their printed figures match BigQuery.
+- Loaded the enriched dimension into a new dataset, `glamira_products_v3`. All 19,557 rows match the local file, the sales join keeps 35,065 lines, and v1 and v2 did not change.
 - Added `collect_archive.py`, which read 8,435 product pages from Common Crawl. Two runs stopped on unhandled cases (an index key longer than one read, and a connection cut mid-response); both are fixed and tested, and the checkpoint kept earlier results.
 - 125 tests pass: the 46 earlier tests and 79 new ones. They use synthetic data and no network.
 - Ran the VM and MongoDB scripts on a real VM. One fix was needed: granting bucket access now waits until the new service account is visible. All seven comparisons with v1 passed.

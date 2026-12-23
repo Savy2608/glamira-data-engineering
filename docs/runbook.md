@@ -106,6 +106,8 @@ python src/product_catalog/build_dim_product.py --cloud-ready "$LOCAL/glamira_cl
 
 To publish v2 (billable), run `CONFIRM_COST=yes DIM_DIR="$CATALOG/dim_product_v2" scripts/gcp/06_load_dim_product_v2.sh`. It creates a new dataset, `glamira_products_v2`. Then run [`sql/03_product_enrichment.sql`](../sql/03_product_enrichment.sql) one statement at a time. This was done on 2026-12-22: 19,557 unique keys, 35,065 sales lines before and after the join, and no change to the v1 tables.
 
+The build with archive columns was loaded the same way on 2026-12-23, with `PRODUCT_DATASET=glamira_products_v3`. The script creates a new dataset each time, so v1 and v2 did not change. No views were created in v3.
+
 ## 5. MongoDB VM
 
 The VM has its own network. The only inbound rule is SSH from Google's Identity-Aware Proxy range, and MongoDB listens on localhost with authentication on.

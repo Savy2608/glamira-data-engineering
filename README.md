@@ -85,9 +85,10 @@ flowchart TB
     E -->|"v1 product keys"| K
     K --> BQ2["BigQuery v2 dataset<br/>1 table, 7 views"]
     BQ2 --> L
+    K --> BQ3["BigQuery v3 dataset<br/>dim_product with archive columns"]
 ```
 
-Solid lines have run. Dashed lines are implemented and tested, but the full website crawl has not run. The table in BigQuery is an earlier build without the archive columns.
+Solid lines have run. Dashed lines are implemented and tested, but the full website crawl has not run. The dashboard uses the v2 dataset; v3 holds the archive columns.
 
 ## Technology Stack
 
@@ -130,7 +131,7 @@ The v1 product dimension holds IDs only. Version 2 adds attributes without chang
 4. **Crawl (not run in full).** A separate crawler for the live website checks robots.txt, limits its rate, backs off and resumes.
 5. **Verify.** Both collectors accept a page only if the page itself states the product ID. The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
 
-A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. Version 2 is in its own BigQuery dataset, and the v1 dataset is unchanged. The loaded table is the earlier build, which read English storefronts only (18,632 names); the current build, with the archive columns, has not been loaded. Details are in the [requirement check](docs/project5_requirements.md).
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. The enriched dimension is loaded in BigQuery as `glamira_products_v3`, and every row matches the local build. The dashboard still uses `glamira_products_v2`, an earlier build that read English storefronts only (18,632 names). The v1 dataset is unchanged. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 

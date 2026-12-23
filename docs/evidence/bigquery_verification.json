@@ -153,5 +153,16 @@
       "orders_with_product": 293,
       "checkout_item_lines": 293
     }
-  ]
+  ],
+  "dim_product_v3": {
+    "rows": 19557,
+    "unique_keys": 19557,
+    "rows_identical_to_local_build": 19557,
+    "with_archived_name_and_sku": 8435,
+    "with_archived_category": 8412,
+    "sales_lines_after_join": 35065,
+    "unmatched_sales_lines": 0,
+    "sales_lines_with_archived_product": 20510,
+    "sold_products_with_archived_product": 3336
+  }
 }
