@@ -84,19 +84,29 @@ Runs locally and does not change v1. Outputs contain no personal data, but keep 
 CATALOG=/private/path/glamira_product_catalog
 python src/product_catalog/extract_candidates.py --source "$SOURCE" --output "$CATALOG/extract"
 
+# Public web archive. Sends no request to GLAMIRA. Review a small run before using --all.
+python src/product_catalog/collect_archive.py index --candidates "$CATALOG/extract/url_candidates.csv" \
+  --dimension "$CATALOG/dim_product_v2/dim_product.parquet" --output "$CATALOG/archive"
+python src/product_catalog/collect_archive.py collect --candidates "$CATALOG/extract/url_candidates.csv" \
+  --dimension "$CATALOG/dim_product_v2/dim_product.parquet" --output "$CATALOG/archive"
+
 # Only with permission from the site. Trial first (20 products); review it before using --all.
 python src/product_catalog/crawl_products.py --candidates "$CATALOG/extract/url_candidates.csv" --output "$CATALOG/crawl"
 
-# Add --crawl "$CATALOG/crawl" when crawl results exist.
+# Run once without --archive to create the dimension used above, then again with --archive "$CATALOG/archive"
+# and a new --output. Add --crawl "$CATALOG/crawl" when crawl results exist.
 python src/product_catalog/build_dim_product.py --cloud-ready "$LOCAL/glamira_cloud_ready" \
   --extract "$CATALOG/extract" --output "$CATALOG/dim_product_v2"
 ```
 
 - Rerun the crawler with the same `--output` to resume. Finished products are skipped and errors are retried.
 - Exit code 3 means the site denied access or sent a challenge. Stop and ask for permission; do not change the user agent or domain to get around it.
+- The archive collector resumes the same way: about 15 minutes to index 11 crawls and 40 to collect. Exit code 3 means the archive kept refusing or failing; wait and rerun later. Expected: 8,435 products.
 - Expected from the extraction: 41,432,473 documents and 19,417 product IDs.
 
 To publish v2 (billable), run `CONFIRM_COST=yes DIM_DIR="$CATALOG/dim_product_v2" scripts/gcp/06_load_dim_product_v2.sh`. It creates a new dataset, `glamira_products_v2`. Then run [`sql/03_product_enrichment.sql`](../sql/03_product_enrichment.sql) one statement at a time. This was done on 2026-12-22: 19,557 unique keys, 35,065 sales lines before and after the join, and no change to the v1 tables.
+
+The build with archive columns was loaded the same way on 2026-12-23, with `PRODUCT_DATASET=glamira_products_v3`. The script creates a new dataset each time, so v1 and v2 did not change. The dashboard views come from [`sql/04_dashboard_views_v3.sql`](../sql/04_dashboard_views_v3.sql); run its statements in order, because later views read earlier ones.
 
 ## 5. MongoDB VM
 

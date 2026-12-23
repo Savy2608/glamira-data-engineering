@@ -122,6 +122,19 @@ BigQuery does not enforce these keys. Uniqueness of the `fact_sales` key is chec
 
 Values are kept only when the page itself states the same `product_id`. Failed products have no product values.
 
+**`products_archive.parquet`**: one row per product found in the archive. Primary key: `product_id`.
+
+| Column | Definition |
+|---|---|
+| `name`, `sku`, `category`, `brand` | Product facts stated on the archived page, in the page's language. `category` is the first category path, or the breadcrumb when the page lists none |
+| `image_url` | Main image address (`og:image`). It shows one configuration and may no longer work |
+| `price`, `currency` | Displayed price in that storefront's currency on the capture date. Not a transaction price |
+| `page_language`, `source_url`, `captured_at_utc` | Page language, address, and when Common Crawl captured it |
+| `archive_crawl`, `archive_file`, `archive_offset` | Exact archive record, so each row can be traced |
+| `missing_fields`, `collected_at_utc` | Missing values and read time |
+
+Page HTML is never saved. At least one archived page contained another visitor's details, so the parser reads only the product block.
+
 ## 4. `dim_product` v2
 
 Primary key: `product_id`, non-null. 19,557 rows, the same keys as v1. Relationship: `fact_sales.product_id` → `dim_product.product_id`, many to one, by left join.
@@ -135,12 +148,13 @@ Primary key: `product_id`, non-null. 19,557 rows, the same keys as v1. Relations
 | `url_slug_share` | double | 526 | Share of page events with that name |
 | `url_slug_source` | string | 526 | `english_store`, or `other_store` when no English page name qualifies |
 | `url_category_2020` | string | 5,438 | Product type, only when the page name contains exactly one known type word |
+| `archived_*` | string | 11,122 or more | Values from `products_archive.parquet`, with source URL, capture time and crawl |
 | `crawl_status` | string | 0 | Crawl result, or `not_collected` |
 | `current_*` | string | 19,557 | Website values; empty until collection is authorized |
 | `current_source_url`, `current_collected_at_utc` | string | 19,557 | Provenance of the `current_*` values |
-| `enrichment_level` | string | 0 | `website`, `historical_url` or `id_only` |
+| `enrichment_level` | string | 0 | Best available source: `website`, `web_archive`, `historical_url` or `id_only` |
 
-The table loaded in BigQuery is the earlier build: it has no `url_slug_source` and used English storefronts only.
+This table is `glamira_products_v3.dim_product` in BigQuery. The dashboard uses its views. `glamira_products_v2` is an earlier build, kept for reference: it has no `url_slug_source` or `archived_*` columns and used English storefronts only.
 
 **Item type** (`vw_product_item_type`, one row per sold product; `fact_sales` is unchanged). Rules apply in this order:
 
@@ -152,9 +166,20 @@ The table loaded in BigQuery is the earlier build: it has no `url_slug_source` a
 | `zero_price_item` | At least one parsed price, and all of them are 0. Not evidence that the item is, or is not, merchandise |
 | `unknown_price` | No parsed price on any line |
 
-The view also counts `priced_lines`, `zero_price_lines` and `unparsed_price_lines` for each product.
+The view also counts `priced_lines`, `zero_price_lines` and `unparsed_price_lines` for each product. The v3 view of the same name uses the same rules.
 
-`*_2020` columns describe what the events recorded in 2020. `current_*` columns would describe the website on the collection date and must not be read as 2020 prices or availability.
+**Source columns in the v3 views** (`vw_product_attributes`, one row per `product_id`):
+
+| Column | Definition |
+|---|---|
+| `product_label` | Archived page name, else the 2020 page name, else `ID` and the product ID |
+| `information_source` | `common_crawl` (archived page that states this product ID), `historical_url` or `id_only` |
+| `product_category` | Product type from the archived category, else from the 2020 page name, else `unknown`. Pendants and necklaces are one group, because GLAMIRA lists pendants under necklaces |
+| `category_source` | `common_crawl`, `historical_url` or `none`. It can differ from `information_source` when the archived category names no product type |
+
+Where both sources give a product type, they agree for 99.98% of English pages (4,373 of 4,374) and 99.6% of pages in other languages, measured before one misleading category word ("Wristband new") was removed from the rules. Most other differences are wedding rings with "Chain" in their name, which the archived category corrects.
+
+`*_2020` columns describe what the events recorded in 2020. `archived_*` columns describe the page on `archived_captured_at_utc`, between November 2019 and December 2020. `current_*` columns would describe the website on the collection date and must not be read as 2020 prices or availability.
 
 ## 5. MongoDB `ip_locations` (MongoDB, private VM)
 
@@ -171,5 +196,6 @@ One document per valid IP; 3,239,627 documents. `_id` is the canonical IP addres
 | Missing order keys and non-positive quantities | Spark job | Report |
 | BSON length prefixes valid, no truncated document | Profiler, product extraction | Stop |
 | Page states the same `product_id` | Crawler | Discard values, record status |
+| Page states a `product_id` that is in the dimension | Archive collector | Discard the page |
 | One row per `product_id`, same keys as v1 | `dim_product` v2 | Stop |
 | Sales rows unchanged by the product join (35,065) | `dim_product` v2 | Stop |

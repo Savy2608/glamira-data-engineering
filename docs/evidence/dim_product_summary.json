@@ -7,12 +7,14 @@
   "sales_lines_before_join": 35065,
   "sales_lines_after_join": 35065,
   "sales_lines_by_enrichment": {
-    "historical_url": 29045,
-    "id_only": 6020
+    "web_archive": 20510,
+    "historical_url": 8543,
+    "id_only": 6012
   },
   "products_by_enrichment": {
-    "historical_url": 19031,
-    "id_only": 526
+    "web_archive": 8435,
+    "historical_url": 10603,
+    "id_only": 519
   },
   "products_by_slug_source": {
     "english_store": 18631,
@@ -42,6 +44,17 @@
     "url_slug_share": 526,
     "url_slug_source": 526,
     "url_category_2020": 5438,
+    "archived_name": 11122,
+    "archived_sku": 11122,
+    "archived_category": 11145,
+    "archived_image_url": 11122,
+    "archived_brand": 11122,
+    "archived_price": 11122,
+    "archived_currency": 11122,
+    "archived_language": 11122,
+    "archived_source_url": 11122,
+    "archived_captured_at_utc": 11122,
+    "archived_crawl": 11122,
     "crawl_status": 0,
     "current_name": 19557,
     "current_model": 19557,

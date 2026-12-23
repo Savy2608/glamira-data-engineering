@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build dim_product v2: exactly one row per v1 product_id, enriched without changing v1.
 
-Two kinds of attributes are kept apart by name:
+Three kinds of attributes are kept apart by name:
   *_2020     derived from product-page URLs recorded in the April-June 2020 events
+  archived_* read from public web-archive copies of the product page, dated by archived_captured_at_utc
   current_*  read from the live website by crawl_products.py, dated by current_collected_at_utc
 """
 from __future__ import annotations
@@ -28,10 +29,14 @@ CATEGORIES = {
 MIN_SLUG_SHARE = 0.5
 CURRENT = ("name", "model", "sku", "brand", "category", "collection", "material",
            "price", "price_from", "currency", "availability")
+ARCHIVED = {"name": "name", "sku": "sku", "category": "category", "image_url": "image_url", "brand": "brand",
+            "price": "price", "currency": "currency", "language": "page_language", "source_url": "source_url",
+            "captured_at_utc": "captured_at_utc", "crawl": "archive_crawl"}
 SCHEMA = pa.schema([
     pa.field("product_id", pa.string(), nullable=False), ("in_sales", pa.bool_()), ("source_events", pa.int64()),
     ("url_slug_2020", pa.string()), ("url_slug_share", pa.float64()),
     ("url_slug_source", pa.string()), ("url_category_2020", pa.string()),
+    *[("archived_" + c, pa.string()) for c in ARCHIVED],
     ("crawl_status", pa.string()), *[("current_" + c, pa.string()) for c in CURRENT],
     ("current_source_url", pa.string()), ("current_collected_at_utc", pa.string()),
     ("enrichment_level", pa.string()),
@@ -68,27 +73,29 @@ def read_v1(cloud):
     return ids, lines
 
 
-def build(ids, sales_ids, products, crawled):
-    """Left join both enrichment sources onto the v1 keys."""
-    for label, rows in (("products", products), ("crawl", crawled)):
+def build(ids, sales_ids, products, crawled, archived=()):
+    """Left join every enrichment source onto the v1 keys."""
+    for label, rows in (("products", products), ("crawl", crawled), ("archive", archived)):
         if len({r["product_id"] for r in rows}) != len(rows):
             raise ValueError(f"{label}: duplicate product_id")
     urls = {r["product_id"]: r for r in products}
     pages = {r["product_id"]: r for r in crawled}
+    copies = {r["product_id"]: r for r in archived}
     result = []
     for pid in sorted(ids):
-        u, c = urls.get(pid, {}), pages.get(pid, {})
+        u, c, w = urls.get(pid, {}), pages.get(pid, {}), copies.get(pid, {})
         slug, share, source = page_name(u)
         live = c.get("status") == "success"
         result.append({
             "product_id": pid, "in_sales": pid in sales_ids, "source_events": int(u.get("source_events") or 0),
             "url_slug_2020": slug, "url_slug_share": share, "url_slug_source": source,
             "url_category_2020": category(slug),
+            **{"archived_" + k: w.get(source_field) or None for k, source_field in ARCHIVED.items()},
             "crawl_status": c.get("status") or "not_collected",
             **{"current_" + k: (c.get(k) or None) if live else None for k in CURRENT},
             "current_source_url": c.get("final_url") if live else None,
             "current_collected_at_utc": c.get("collected_at_utc") if live else None,
-            "enrichment_level": "website" if live else "historical_url" if slug else "id_only",
+            "enrichment_level": "website" if live else "web_archive" if w else "historical_url" if slug else "id_only",
         })
     return pa.Table.from_pylist(result, schema=SCHEMA)
 
@@ -109,7 +116,7 @@ def verify(dim, ids, lines):
     return Counter(joined["enrichment_level"].to_pylist())
 
 
-def run(cloud, extract, crawl, output):
+def run(cloud, extract, crawl, output, archive=None):
     if not json.loads((extract / "extract_summary.json").read_text()).get("complete"):
         raise ValueError("Extraction is incomplete")
     output.mkdir(parents=True, exist_ok=False)
@@ -117,8 +124,9 @@ def run(cloud, extract, crawl, output):
     with (extract / "products.csv").open(encoding="utf-8", newline="") as f:
         products = list(csv.DictReader(f))
     crawled = pq.read_table(crawl / "products_crawled.parquet").to_pylist() if crawl else []
+    archived = pq.read_table(archive / "products_archive.parquet").to_pylist() if archive else []
     sales_ids = set(lines["product_id"].to_pylist()) - {None}
-    dim = build(ids, sales_ids, products, crawled)
+    dim = build(ids, sales_ids, products, crawled, archived)
     line_levels = verify(dim, ids, lines)
     pq.write_table(dim, output / "dim_product.parquet")
     summary = {
@@ -144,10 +152,11 @@ def main():
     p.add_argument("--cloud-ready", type=Path, required=True, help="Existing v1 glamira_cloud_ready directory")
     p.add_argument("--extract", type=Path, required=True)
     p.add_argument("--crawl", type=Path, help="Optional crawl output directory")
+    p.add_argument("--archive", type=Path, help="Optional collect_archive.py output directory")
     p.add_argument("--output", type=Path, required=True, help="New directory")
     a = p.parse_args()
     os.umask(0o077)
-    print(json.dumps(run(*(x.expanduser() if x else None for x in (a.cloud_ready, a.extract, a.crawl, a.output))),
+    print(json.dumps(run(*(x.expanduser() if x else None for x in (a.cloud_ready, a.extract, a.crawl, a.output, a.archive))),
                      indent=2))
 
 
