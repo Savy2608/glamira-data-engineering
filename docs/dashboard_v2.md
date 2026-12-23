@@ -2,7 +2,7 @@
 
 **Status:** the BigQuery views are live and match the values below. The official private Looker Studio dashboard has three pages: Executive Overview, Product Analytics and Geographic Analytics. On 2026-12-22 all BigQuery views used here were recomputed from their base tables and matched. The figures printed in the three published screenshots match those views: [Executive Overview](images/01_executive_overview.png), [Product Analytics](images/02_product_analytics.png), [Geographic Analytics](images/03_geographic_analytics.png).
 
-The dashboard started as a copy of the v1 report. The product enrichment data comes from three views:
+The dashboard started as a copy of the v1 report. The product charts now use the [version 3 views](#version-3-views). Until 2026-12-23 they used these v2 views:
 
 | Chart | Source view | Type | Dimension | Metric | Sort |
 |---|---|---|---|---|---|
@@ -10,9 +10,9 @@ The dashboard started as a copy of the v1 report. The product enrichment data co
 | Top 10 by distinct orders, positive list price | `vw_top_priced_items` | Table with bars | `product_label` | `orders_with_product` | Metric, descending |
 | Product information coverage | `vw_enrichment_coverage` | Table | `enrichment_level` | `sold_products`, `checkout_item_lines`, `pct_of_lines` | `checkout_item_lines`, descending |
 
-## Views for the product ranking
+## Version 2 item-type views
 
-These four views were added on 2026-12-22 in `glamira_products_v2`. The dashboard's main product ranking uses `vw_top_priced_items`, on the Executive Overview and Product Analytics pages. The other three are for reference.
+These four views were added on 2026-12-22 in `glamira_products_v2`. They are kept for reference; the dashboard now uses the v3 view `vw_top_priced_items`.
 
 | View | Use | Main columns |
 |---|---|---|
@@ -25,7 +25,7 @@ Eight of the ten rows in `vw_top_merchandise` are `zero_price_item`, so show `it
 
 ## Version 3 views
 
-Created on 2026-12-23 in `glamira_products_v3`. Use them instead of the v2 views of the same purpose.
+Created on 2026-12-23 in `glamira_products_v3`. The Executive Overview and Product Analytics pages use them, and the figures printed in the screenshots of 2026-12-23 match the values below.
 
 | Chart | View | Dimension | Metric | Also show |
 |---|---|---|---|---|

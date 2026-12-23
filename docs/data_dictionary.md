@@ -154,7 +154,7 @@ Primary key: `product_id`, non-null. 19,557 rows, the same keys as v1. Relations
 | `current_source_url`, `current_collected_at_utc` | string | 19,557 | Provenance of the `current_*` values |
 | `enrichment_level` | string | 0 | Best available source: `website`, `web_archive`, `historical_url` or `id_only` |
 
-This table is `glamira_products_v3.dim_product` in BigQuery. The dashboard uses `glamira_products_v2`, an earlier build: it has no `url_slug_source` or `archived_*` columns and used English storefronts only.
+This table is `glamira_products_v3.dim_product` in BigQuery. The dashboard uses its views. `glamira_products_v2` is an earlier build, kept for reference: it has no `url_slug_source` or `archived_*` columns and used English storefronts only.
 
 **Item type** (`vw_product_item_type`, one row per sold product; `fact_sales` is unchanged). Rules apply in this order:
 

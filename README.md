@@ -84,11 +84,11 @@ flowchart TB
     A --> X
     E -->|"v1 product keys"| K
     K --> BQ2["BigQuery v2 dataset<br/>1 table, 7 views"]
-    BQ2 --> L
     K --> BQ3["BigQuery v3 dataset<br/>1 table, 5 views"]
+    BQ3 --> L
 ```
 
-Solid lines have run. Dashed lines are implemented and tested, but the full website crawl has not run. The dashboard uses the v2 dataset; v3 holds the archive columns.
+Solid lines have run. Dashed lines are implemented and tested, but the full website crawl has not run. The dashboard reads the v1 and v3 datasets; v2 is kept for reference.
 
 ## Technology Stack
 
@@ -131,7 +131,7 @@ The v1 product dimension holds IDs only. Version 2 adds attributes without chang
 4. **Crawl (not run in full).** A separate crawler for the live website checks robots.txt, limits its rate, backs off and resumes.
 5. **Verify.** Both collectors accept a page only if the page itself states the product ID. The result has one row per v1 product, and joining it keeps all 35,065 sales lines.
 
-A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. The enriched dimension is loaded in BigQuery as `glamira_products_v3`, and every row matches the local build. Five views in v3 ([SQL](sql/04_dashboard_views_v3.sql)) prefer archived product facts, fall back to the 2020 page name, and state the source of each value. With them, checkout lines of unknown category drop from 11,904 to 7,881 (of 35,065), and 6,001 of those belong to zero-price items. The screenshots below still use `glamira_products_v2`, an earlier build that read English storefronts only (18,632 names). The v1 dataset is unchanged. Details are in the [requirement check](docs/project5_requirements.md).
+A five-product crawl trial succeeded, but the main store then returned a bot challenge. The crawler stops in that case instead of working around it, so the `current_*` website columns stay empty until access is authorized. The archive collector sends no request to GLAMIRA. The enriched dimension is loaded in BigQuery as `glamira_products_v3`, and every row matches the local build. Five views in v3 ([SQL](sql/04_dashboard_views_v3.sql)) prefer archived product facts, fall back to the 2020 page name, and state the source of each value. With them, checkout lines of unknown category drop from 11,904 to 7,881 (of 35,065), and 6,001 of those belong to zero-price items. The dashboard uses these views. The earlier `glamira_products_v2` dataset and the v1 dataset are unchanged. Details are in the [requirement check](docs/project5_requirements.md).
 
 ## Data Warehouse and Dimensional Modeling
 
@@ -230,7 +230,7 @@ The nine v1 and v2 reporting views and the four item-type views were recomputed 
 
 ## Analytics Dashboard
 
-The private Looker Studio dashboard has three pages. These static screenshots were taken on 2026-12-22, and their printed figures match the BigQuery views.
+The private Looker Studio dashboard has three pages. The first two static screenshots were taken on 2026-12-23 and the third on 2026-12-22. Their printed figures match the BigQuery views.
 
 **Executive Overview**
 
@@ -238,7 +238,7 @@ The private Looker Studio dashboard has three pages. These static screenshots we
 
 **Product Analytics**
 
-![Product Analytics: checkout lines by category led by rings with 17,263, the top 10 products with a positive list price led by glamira-ring-gratia with 651 orders, and product name coverage of 80.24% of lines](docs/images/02_product_analytics.png)
+![Product Analytics: checkout lines by category led by rings with 19,703, the top 10 products with a positive list price led by GLAMIRA Ring Gratia with 651 orders, and product name coverage by source, with 58.49% of lines from Common Crawl](docs/images/02_product_analytics.png)
 
 **Geographic Analytics**
 
@@ -249,8 +249,9 @@ How to read it:
 - **"Distinct Orders"** means distinct order keys, and funnel percentages are relative to product detail views.
 - **The product ranking** uses `vw_top_priced_items`: products with a listed price above 0 on at least one line. Fees, vouchers and zero-price items are excluded.
 - **`quotation`** (product 97507) may be a custom quote. Its catalog status is not verified, so it is kept and noted.
-- **`unknown`** category means the 2020 page name was missing or did not name exactly one product type.
-- **Categories and name coverage** reflect the v2 dataset. The v3 views have better coverage but are not in these screenshots.
+- **Categories** group necklaces with pendants. Shipping-label fees and vouchers have their own rows, so the lines still add up to 35,065.
+- **`unknown`** category means neither the archived page nor the 2020 page name gives a product type. Zero-price items are 6,001 of these 7,881 lines.
+- **Name coverage** shows the best source for each product: `common_crawl` is an archived page that states the product ID, `historical_url` is the page name in the 2020 events, and `id_only` means no name was found.
 
 ## Business Insights
 
@@ -320,7 +321,7 @@ The tests use hand-written synthetic rows. They cover BSON parsing, IP classific
 - **The funnel is event-based.** It does not follow individual users or sessions.
 - **Order semantics are open.** There are 48 more checkout-success events than distinct order keys. This is not proof of duplicates.
 - **Event ID uniqueness is only partly gated.** It is enforced for add-to-cart and checkout-success events, which are used in joins, but not for all 41.4M events.
-- **The v1 product ranking includes fees.** `vw_top_products` ranks all checkout lines. The dashboard uses the v2 view of priced items instead, but what the zero-price items are is still unknown.
+- **The v1 product ranking includes fees.** `vw_top_products` ranks all checkout lines. The dashboard uses the v3 view of priced items instead, but what the zero-price items are is still unknown.
 - **Product data is partial.** SKU and image exist for 43.1% of products, because the archive does not hold every page. Captures run from November 2019 to December 2020, and 24% fall inside the event period. Of those, 71.6% come from English pages; other names and categories are in the storefront's language. There are no current website attributes.
 - **Raw data is stored in one restricted place in the cloud.** The course's MongoDB step required uploading the raw archive, which contains IP and e-mail addresses, to a private bucket and VM. Both should be deleted when no longer needed.
 - **The final day is incomplete**, ending at 10:21 UTC.

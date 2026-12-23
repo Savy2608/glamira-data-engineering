@@ -65,7 +65,7 @@ Compared with the UniGap brief "Project 05: Data Collection & Storage Foundation
 
 Product IDs and SKUs are unique. On English pages, all but three names share a word with the page name recorded in the events; those three differ only in accented letters. The top-selling IDs without a page in the archive include the fee (103896), the quotation (97507) and several leading zero-price items.
 
-These figures are for the current build, loaded in BigQuery as `glamira_products_v3` and [compared row by row](evidence/bigquery_verification.json) with the local file. The dashboard uses the earlier `glamira_products_v2` build (18,632 names, 28,137 lines).
+These figures are for the current build, loaded in BigQuery as `glamira_products_v3` and [compared row by row](evidence/bigquery_verification.json) with the local file. The dashboard uses the v3 views. The earlier `glamira_products_v2` build (18,632 names, 28,137 lines) is kept for reference.
 
 ## Why the full crawl has not run
 
