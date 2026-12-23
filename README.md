@@ -31,7 +31,7 @@ flowchart LR
     style space fill:none,stroke:none
 ```
 
-| Events | Order keys | Checkout lines | Products |
+| Events | Order keys | Checkout lines | Products at checkout |
 | :---: | :---: | :---: | :---: |
 | **41,432,473** | **26,031** | **35,065** | **5,830** |
 
