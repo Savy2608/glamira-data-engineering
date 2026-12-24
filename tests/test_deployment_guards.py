@@ -118,12 +118,6 @@ def test_dry_run_all_nine_sql_queries(cli):
         assert "YOUR_PROJECT" not in sql and "demo-project.glamira_gold_v2." in sql
 
 
-def test_publish_requires_confirmation(cli):
-    _, run = cli
-    result, calls = run("./publish_to_github.sh")
-    assert result.returncode == 2 and calls == []
-
-
 @pytest.mark.parametrize("rows, existing, loads", [(19557, False, 1), (19556, False, 0), (19557, True, 0)])
 def test_product_dimension_load_guards(cli, tmp_path, rows, existing, loads):
     _, run = cli

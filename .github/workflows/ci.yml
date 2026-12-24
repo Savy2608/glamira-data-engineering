@@ -18,8 +18,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: python -m pip install -r requirements-dev.txt
-      - run: shellcheck -x -P scripts/gcp -P scripts/vm scripts/gcp/*.sh scripts/vm/*.sh publish_to_github.sh
+      - run: make install-dev
+      - run: shellcheck -x -P scripts/gcp -P scripts/vm scripts/gcp/*.sh scripts/vm/*.sh
       - run: make check
         env:
           SPARK_LOCAL_IP: 127.0.0.1

@@ -11,7 +11,7 @@ Batch `v1` is complete and does not need to be rerun. These steps document how t
 ## 1. Local preparation
 
 ```bash
-pip install -r requirements-local.txt
+pip install -e ".[local]"
 SOURCE=/private/path/glamira_dump.tar.gz        # or an extracted summary.bson
 GEO_DB=/private/path/IP-COUNTRY-REGION-CITY.BIN
 LOCAL=/private/path/glamira-work
@@ -144,7 +144,7 @@ scripts/vm/03_install_mongodb.sh
 RAW_BUCKET=raw_your-unique-suffix scripts/vm/04_import_bson.sh
 source ~/.glamira_mongo.env
 mongosh "$MONGO_URI" --quiet --file src/mongodb/explore.js | tee ~/explore_output.txt
-python3 -m venv ~/venv && ~/venv/bin/pip install -r requirements-local.txt
+python3 -m venv ~/venv && ~/venv/bin/pip install -e ".[local]"
 ~/venv/bin/python src/mongodb/process_ip_locations.py --bin ~/IP-COUNTRY-REGION-CITY.BIN --output ~/ip_locations.csv
 mongosh "$MONGO_URI" --quiet --file src/mongodb/quality_checks.js
 ```
@@ -155,4 +155,4 @@ When finished, save the command output as evidence and run `scripts/vm/05_stop_v
 
 ## 6. Publishing safeguards
 
-`scripts/check_publish.py` checks every committed file version against an allowlist and a few high-confidence secret patterns. It supplements, but does not replace, manual review. `publish_to_github.sh` was written to create a new private repository and refuses to run when a remote already exists.
+`scripts/check_publish.py` checks every committed file version against an allowlist and a few high-confidence secret patterns. It supplements, but does not replace, manual review.
