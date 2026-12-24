@@ -1,5 +1,7 @@
 # GLAMIRA E-commerce Data Pipeline
 
+[![CI](https://github.com/Savy2608/glamira-data-engineering/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Savy2608/glamira-data-engineering/actions/workflows/ci.yml)
+
 A PySpark batch pipeline on Google Cloud that turns **41.4 million events** from a MongoDB export into BigQuery tables and a Looker Studio dashboard.
 
 **Stack:** Python · PySpark · Dataproc · Cloud Storage · BigQuery · MongoDB · Looker Studio · GitHub Actions
@@ -48,7 +50,7 @@ More pages: [Executive overview](docs/images/01_executive_overview.png) · [Geog
 - **Reconciled end to end.** The source count matches the Silver rows and the sum of the Gold daily counts. Failed quality checks stop the job before the BigQuery load. [Evidence](docs/evidence/)
 - **Dimensional model.** `fact_sales` has one row per checkout event and cart line, and shares date, store and country dimensions with `daily_events`. [Data model](docs/pipeline_details.md#data-warehouse-and-dimensional-modeling)
 - **Pseudonymized before analytics.** User, device, IP and order identifiers become HMAC-SHA256 keys. They remain linkable, so the data stays private.
-- **Tested in CI.** 140 tests run on synthetic data, without a cloud account.
+- **Tested in CI.** 139 tests run on synthetic data, without a cloud account.
 
 ## Run the tests
 
@@ -72,4 +74,4 @@ make check
 
 ---
 
-**Vy Ngo** · UniGap Data Engineering (K28), Project 5 · Data from April 1 to June 4, 2020 (UTC). The source data and live dashboard are private. ChatGPT and Claude assisted with code, SQL, tests, review and documentation.
+**Vy Ngo** · UniGap Data Engineering (K28), Project 5 · Data from April 1 to June 4, 2020 (UTC). The source data and live dashboard are private. The code is under the [MIT License](LICENSE), which does not cover GLAMIRA's name, data or product content. ChatGPT and Claude assisted with code, SQL, tests, review and documentation.

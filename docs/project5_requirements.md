@@ -23,7 +23,7 @@ Compared with the UniGap brief "Project 05: Data Collection & Storage Foundation
 | 4.2 | Basic MongoDB queries | Completed | [Output](evidence/mongodb_explore.txt) of `explore.js`, aggregates only |
 | 4.3 | Document the data structure | Completed | [Data dictionary](data_dictionary.md), from a full profile |
 | 4.4 | Create a data dictionary | Completed | [Data dictionary](data_dictionary.md) |
-| 5.1 | Install the ip2location library | Completed | Pinned in `requirements-local.txt` |
+| 5.1 | Install the ip2location library | Completed | Pinned in `pyproject.toml` (`local` extra) |
 | 5.2 | Read unique IPs from MongoDB and geolocate | Completed | 3,239,627 IPs; every status count equals v1 |
 | 5.3 | Write results to a file and a MongoDB collection | Completed | CSV and `ip_locations` collection, both on the VM |
 | 6.1 | Filter six event types for `product_id` (or `viewing_product_id`) and `current_url` | Completed | [Extraction summary](evidence/product_extract_summary.json) |

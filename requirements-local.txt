@@ -1,4 +1,0 @@
-# Versions used in the independent portfolio review (Python 3.12).
-pymongo==4.20.3
-IP2Location==8.12.0
-pyarrow==27.0.0

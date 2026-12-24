@@ -1,8 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "glamira-data-engineering"
 version = "1.0.0"
 description = "Bronze-Silver-Gold batch pipeline for GLAMIRA e-commerce events on Google Cloud"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
+
+# Pinned to the versions used in the review (Python 3.12).
+[project.optional-dependencies]
+local = [
+    "pymongo==4.20.3",
+    "IP2Location==8.12.0",
+    "pyarrow==27.0.0",
+]
+dev = [
+    "glamira-data-engineering[local]",
+    "pyspark==3.5.10",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "duckdb==2.0.1",
+    "sqlglot==30.41.0",
+]
+
+# The code runs as scripts, so an install only provides the dependencies above.
+[tool.setuptools]
+packages = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

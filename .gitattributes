@@ -3,3 +3,6 @@
 *.docx binary
 *.png binary
 *.jpg binary
+# GitHub language bar: count SQL, and leave out the two mongosh query scripts.
+*.sql linguist-detectable
+src/mongodb/*.js linguist-detectable=false

@@ -16,7 +16,8 @@ The reviews below were carried out with AI assistants (ChatGPT and Claude) at th
 - Added five views in `glamira_products_v3` after review. A new test found that the coverage view could split one source into two rows; it was fixed before the views were created. The live views keep all 35,065 lines, and the item types and priced ranking equal v2.
 - Replaced two dashboard screenshots after the dashboard moved to the v3 views. Every printed figure on them matches the views, and the twelve category rows add up to 35,065.
 - After reader feedback, drew the README architecture left to right and shortened the README. The details moved to [pipeline details](pipeline_details.md). A second pass merged a shorter draft by ChatGPT and simplified the diagram.
-- 140 tests pass: the 46 earlier tests and 94 new ones. They use synthetic data and no network.
+- After more reader feedback, added a CI badge and an MIT license for the code, moved all dependencies into `pyproject.toml`, and removed the one-time publishing script together with its test.
+- 139 tests pass: 45 of the 46 earlier tests and 94 new ones. They use synthetic data and no network.
 - Ran the VM and MongoDB scripts on a real VM. One fix was needed: granting bucket access now waits until the new service account is visible. All seven comparisons with v1 passed.
 - Six distinct product pages were requested during crawler development, some more than once, plus robots.txt files, two sitemap requests and one request to the class URL pattern. Collection stopped at the first bot challenge.
 
@@ -60,6 +61,6 @@ The sections below record the earlier review and describe the repository as it w
 - The source event ID is retained. HMAC pseudonymization of other IDs is not anonymization. Keep the source data, row-level keys, real configuration, and dashboards private.
 - Automated secret checks found no high-confidence matches in the supplied repository. No guarantee is made about unknown secrets, dataset licensing, or permission to share derived material.
 - Verify that the actual source archive is the intended snapshot: the old default filename refers to 2019 even though the observed event range is April to June 2020.
-- Obtain permission from the course and data provider before switching any repository to public. No license has been applied without owner authorization. Add only approved, redacted dashboard screenshots after manual review and adjust the publishing allowlist if needed.
+- Obtain permission from the course and data provider before switching any repository to public. The MIT license was added on 2026-12-23 and covers the code only. Add only approved, redacted dashboard screenshots after manual review and adjust the publishing allowlist if needed.
 
 The original technical report remains an historical v1 artifact. These notes and the updated README describe the independent review and later deployment helper revisions.

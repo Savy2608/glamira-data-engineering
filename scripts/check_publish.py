@@ -10,7 +10,7 @@ from pathlib import Path
 # New path categories (e.g. dashboard images) require an explicit manual review
 # and an update to this allowlist before publishing.
 ALLOWED = re.compile(
-    r"(?:README\.md|\.gitignore|\.gitattributes|\.github/workflows/ci\.yml|"
+    r"(?:README\.md|LICENSE|\.gitignore|\.gitattributes|\.github/workflows/ci\.yml|"
     r"Makefile|pyproject\.toml|requirements-(?:dev|local)\.txt|publish_to_github\.sh|"
     r"config/(?:pipeline|vm)\.env\.example|src/(?:local_prep|spark)/glamira_[a-z_]+\.py|src/product_catalog/[a-z_]+\.py|"
     r"src/mongodb/(?:process_ip_locations\.py|explore\.js|quality_checks\.js)|scripts/vm/(?:0[1-5]_[a-z_]+|_common)\.sh|"
